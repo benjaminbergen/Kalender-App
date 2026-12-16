@@ -65,7 +65,7 @@
     return y;
   }
   function isDark(){const t=document.documentElement.getAttribute('data-theme');return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);}
-  window.__tv={sym:tvSym,dark:isDark};
+  
   function openChart(it){
     $('tvT').textContent=it.symbol+(it.name?' · '+it.name:'');
     const w=$('tvWrap');w.innerHTML='';
