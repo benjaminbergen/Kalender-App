@@ -1,33 +1,36 @@
-// Analoge Armbanduhr (Taucheruhr-Look, eigenes Design ohne Marke) unter der Begrüßung.
+// Analoge Armbanduhr (eigenes Design: Elfenbein-Ziffernblatt, Goldgehäuse) unter der Begrüßung.
 (function(){
   const box=document.querySelector('#homeView .hiBox');
   if(!box)return;
   const wrap=document.createElement('div');
   wrap.style.cssText='margin:26px auto 0;width:min(62vw,230px);aspect-ratio:1';
-  let ticks='';
+  const NAVY='#1b2a49',GOLD='#b88a3c';
+  let ticks='',rays='';
+  for(let i=0;i<72;i++){
+    const a=i*5*Math.PI/180;
+    rays+='<line x1="100" y1="100" x2="'+(100+Math.sin(a)*88).toFixed(1)+'" y2="'+(100-Math.cos(a)*88).toFixed(1)+'" stroke="'+(i%2?'#fff':'#b9a878')+'" stroke-opacity=".13" stroke-width="1.6"/>';
+  }
   for(let i=0;i<60;i++){
-    const big=i%5===0,a=i*6*Math.PI/180,r1=86,r2=big?80:83;
-    ticks+='<line x1="'+(100+Math.sin(a)*r1).toFixed(2)+'" y1="'+(100-Math.cos(a)*r1).toFixed(2)+'" x2="'+(100+Math.sin(a)*r2).toFixed(2)+'" y2="'+(100-Math.cos(a)*r2).toFixed(2)+'" stroke="#d9d9d9" stroke-width="'+(big?1.4:.6)+'"/>';
+    const big=i%5===0,a=i*6*Math.PI/180,r1=85,r2=big?77:81.5;
+    if(big&&(i%15===0))continue;
+    ticks+='<line x1="'+(100+Math.sin(a)*r1).toFixed(2)+'" y1="'+(100-Math.cos(a)*r1).toFixed(2)+'" x2="'+(100+Math.sin(a)*r2).toFixed(2)+'" y2="'+(100-Math.cos(a)*r2).toFixed(2)+'" stroke="'+NAVY+'" stroke-width="'+(big?2.2:.7)+'" stroke-linecap="round"/>';
   }
-  let marks='';
-  for(let h=1;h<=12;h++){
-    if(h===12||h===3)continue;
-    const a=h*30*Math.PI/180,x=100+Math.sin(a)*68,y=100-Math.cos(a)*68;
-    marks+='<circle cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="5.2" fill="#f4f1e6" stroke="#9aa0a6" stroke-width=".8"/>';
-  }
-  // 12 Uhr: Doppeldreieck, 3 Uhr: Datumsfenster
-  marks+='<path d="M92 36 L100 50 L108 36 Z" fill="#f4f1e6" stroke="#9aa0a6" stroke-width=".8"/><path d="M95 30 L100 38 L105 30 Z" fill="#f4f1e6"/>';
+  const num=(t,x,y)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="19" font-family="Georgia,\'Times New Roman\',serif" fill="'+NAVY+'">'+t+'</text>';
+  const dial=ticks+num('12',100,40)+num('6',100,171)+num('9',31,107)+
+    '<text x="100" y="72" text-anchor="middle" font-size="7.5" letter-spacing="2.2" font-family="Georgia,serif" fill="'+NAVY+'">BENJAMIN</text>'+
+    '<rect x="133" y="91.5" width="23" height="17" rx="2.5" fill="#fffdf6" stroke="'+GOLD+'" stroke-width="1"/>'+
+    '<text id="clDay" x="144.5" y="104" text-anchor="middle" font-size="12" font-family="Georgia,serif" fill="'+NAVY+'">1</text>';
   wrap.innerHTML=
   '<svg viewBox="0 0 200 200" width="100%" height="100%" role="img" aria-label="Uhr">'+
-  '<defs><linearGradient id="clB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2f2f2"/><stop offset=".45" stop-color="#9ca0a6"/><stop offset="1" stop-color="#e6e6e6"/></linearGradient>'+
-  '<radialGradient id="clD" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#1d2733"/><stop offset="1" stop-color="#0a0d12"/></radialGradient></defs>'+
-  '<circle cx="100" cy="100" r="97" fill="url(#clB)"/><circle cx="100" cy="100" r="91" fill="#2a2d33"/>'+
-  '<circle cx="100" cy="100" r="89" fill="url(#clD)"/>'+ticks+marks+
-  '<rect x="134" y="92" width="22" height="16" rx="2" fill="#f5f5f5" stroke="#9aa0a6" stroke-width=".8"/><text id="clDay" x="145" y="104" text-anchor="middle" font-size="11" font-family="system-ui,sans-serif" font-weight="600" fill="#111">1</text>'+
-  '<g id="clH"><path d="M100 118 L96 100 L100 58 L104 100 Z" fill="#f4f1e6" stroke="#9aa0a6" stroke-width=".8" stroke-linejoin="round"/></g>'+
-  '<g id="clM"><path d="M100 120 L97.5 100 L100 26 L102.5 100 Z" fill="#f4f1e6" stroke="#9aa0a6" stroke-width=".8" stroke-linejoin="round"/></g>'+
-  '<g id="clS"><line x1="100" y1="118" x2="100" y2="22" stroke="#d6322c" stroke-width="1.2" stroke-linecap="round"/><circle cx="100" cy="100" r="3.6" fill="#d6322c"/></g>'+
-  '<circle cx="100" cy="100" r="1.6" fill="#111"/></svg>';
+  '<defs><linearGradient id="clB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e7b8"/><stop offset=".5" stop-color="#b88a3c"/><stop offset="1" stop-color="#f1dd9d"/></linearGradient>'+
+  '<radialGradient id="clD" cx=".5" cy=".45" r=".65"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#e8dcc0"/></radialGradient>'+
+  '<filter id="clSh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="1.6" stdDeviation="1.2" flood-opacity=".3"/></filter></defs>'+
+  '<circle cx="100" cy="100" r="98" fill="url(#clB)"/><circle cx="100" cy="100" r="92" fill="#8a6528"/>'+
+  '<circle cx="100" cy="100" r="90.5" fill="url(#clD)"/>'+rays+dial+
+  '<g filter="url(#clSh)"><g id="clH"><path d="M100 114 L94.8 100 L100 56 L105.2 100 Z" fill="'+NAVY+'" stroke="'+GOLD+'" stroke-width="1" stroke-linejoin="round"/></g>'+
+  '<g id="clM"><path d="M100 118 L96.6 100 L100 22 L103.4 100 Z" fill="'+NAVY+'" stroke="'+GOLD+'" stroke-width="1" stroke-linejoin="round"/></g>'+
+  '<g id="clS"><line x1="100" y1="120" x2="100" y2="20" stroke="#2b5fb4" stroke-width="1.1" stroke-linecap="round"/><circle cx="100" cy="112" r="3" fill="#2b5fb4"/><circle cx="100" cy="100" r="3.6" fill="#2b5fb4"/></g></g>'+
+  '<circle cx="100" cy="100" r="1.5" fill="#f6e7b8"/></svg>';
   box.appendChild(wrap);
   const H=wrap.querySelector('#clH'),M=wrap.querySelector('#clM'),S=wrap.querySelector('#clS'),Dy=wrap.querySelector('#clDay');
   let last=0,lastDay=-1;
