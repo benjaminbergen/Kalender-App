@@ -1,4 +1,4 @@
-// Noten-Kachel: Oberstufen-Punkte (0–15) je Halbjahr und Fach, Klausuren und mündliche Noten getrennt gewichtet.
+// Noten-Kachel: Oberstufen-Punkte (0–15) je Halbjahr und Fach, Klausuren und sonstige Leistungen getrennt gewichtet.
 (function(){
   const K='kalender_noten',D='kalender_noten_del',HK='kalender_noten_hj';
   let S=[],G=[],del={s:[],g:[]},hj=1,cur=null,kind='k',syncing=false;
@@ -70,7 +70,7 @@
   <div class="gDbar"><button id="gBack">‹ Noten</button><span id="gDhj" style="color:var(--muted);font-size:14px"></span></div>
   <input id="gName" autocomplete="off">
   <div style="display:flex;align-items:center;gap:12px;margin-top:2px"><div class="gAv none" id="gDav">–</div><div class="gSub" id="gDsub"></div></div>
-  <div class="gKind"><button id="gKk" class="on">Klausur / Kursarbeit</button><button id="gKm">Mündlich</button></div>
+  <div class="gKind"><button id="gKk" class="on">Klausur / Kursarbeit</button><button id="gKm">Sonstige Leistungen</button></div>
   <div class="gPts" id="gPts"></div>
   <div class="gHint">Tippe auf die erreichten Punkte, um eine Note einzutragen.</div>
   <div id="gLi"></div>
@@ -136,7 +136,7 @@
       const r=mk('div','gLi');
       const c=mk('span','gCh');const chip=mk('span','c '+g.kind,String(g.pts));chip.style.cssText='min-width:30px;height:28px;line-height:28px;text-align:center;font-weight:600;border-radius:6px;display:inline-block;'+(g.kind==='k'?'background:'+col(g.pts)+';color:#fff':'color:'+col(g.pts));
       r.appendChild(chip);
-      r.appendChild(mk('span','k',(g.kind==='k'?'Klausur / Kursarbeit':'Mündlich')+' · '+new Date(g.t).toLocaleDateString('de-DE',{day:'numeric',month:'short'})));
+      r.appendChild(mk('span','k',(g.kind==='k'?'Klausur / Kursarbeit':'Sonstige Leistungen')+' · '+new Date(g.t).toLocaleDateString('de-DE',{day:'numeric',month:'short'})));
       const x=mk('button','x','×');x.setAttribute('aria-label','Note löschen');x.onclick=()=>delGrade(g);
       r.appendChild(x);li.appendChild(r);
     });
