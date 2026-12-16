@@ -155,7 +155,7 @@
   // ---- Zeichnen / Schreiben mit Stift ----
   let dr=null,tool='pen',col='k',wi=1,fingerOn=false,cur1=null;
   const cv=$('nCv'),ctx=cv.getContext('2d');
-  const WS=[['S',2],['M',4],['L',8]];
+  const WS=[['S',4],['M',8],['L',16]];
   const fg=()=>getComputedStyle(document.body).color||'#111';
   function showDraw(on){
     $('nDraw').hidden=!on;
@@ -177,7 +177,7 @@
     ctx.strokeStyle=st.e?'#000':(st.c==='k'?fg():st.c);
     ctx.lineCap='round';ctx.lineJoin='round';
     const pr=st.e?0.5:(0.45+b[2]*1.1);
-    ctx.lineWidth=Math.max(0.6,st.w*u*pr*(st.e?4:1));
+    ctx.lineWidth=Math.max(0.8,st.w*u*pr*(st.e?8:1));
     ctx.beginPath();ctx.moveTo(a[0]*W,a[1]*W);ctx.lineTo(b[0]*W,b[1]*W);ctx.stroke();
   }
   function redraw(){
