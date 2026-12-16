@@ -4,16 +4,15 @@
   let loc={name:'Bad Bergzabern',lat:49.1003,lon:8.0033},data=null,open=false,busy=false;
   try{const l=JSON.parse(localStorage.getItem(LKEY)||'null');if(l&&l.lat)loc=l;}catch(e){}
   try{data=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
-  const hello=document.getElementById('homeView');
+  const hello=document.querySelector('#homeView .homeSide');
   if(!hello)return;
   const css=document.createElement('style');
   css.textContent=`
-#wx{position:absolute;right:0;top:calc(10px + env(safe-area-inset-top,0px));text-align:right;z-index:7}
-.homeSearch{right:88px !important}
-#wxBtn{display:block;text-align:right;padding:2px 4px;border-radius:10px;line-height:1.15}
-#wxT{font-size:20px;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
-#wxH{font-size:11px;color:var(--muted);white-space:nowrap;margin-top:1px}
-#wxPop{position:absolute;right:0;top:48px;width:min(320px,calc(100vw - 32px));background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.14);text-align:left}
+#wx{position:relative;margin-top:22px;text-align:left}
+#wxBtn{display:flex;align-items:baseline;gap:12px;text-align:left;padding:2px 0;border-radius:10px;line-height:1.15}
+#wxT{font-size:30px;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+#wxH{font-size:14px;color:var(--muted);white-space:nowrap}
+#wxPop{position:absolute;left:0;bottom:calc(100% + 8px);width:min(320px,calc(100vw - 32px));background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.14);text-align:left}
 #wxPop[hidden]{display:none}
 .wxD{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:15px}
 .wxD .a{width:52px}.wxD .i{width:26px;text-align:center;font-size:18px}.wxD .p{flex:1;font-size:12px;color:var(--muted)}.wxD .m{white-space:nowrap}
@@ -24,7 +23,7 @@
 `;
   document.head.appendChild(css);
   const box=document.createElement('div');box.id='wx';
-  box.innerHTML='<button id="wxBtn" aria-label="Wetter"><div id="wxT">–</div><div id="wxH"></div></button><div id="wxPop" hidden></div>';
+  box.innerHTML='<h2 class="todayH">Wetter</h2><button id="wxBtn" aria-label="Wetter"><div id="wxT">–</div><div id="wxH"></div></button><div id="wxPop" hidden></div>';
   hello.appendChild(box);
 
   function ico(c,day){
