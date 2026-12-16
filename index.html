@@ -243,7 +243,7 @@ function load(){
 let items=load();
 function save(){try{localStorage.setItem('kalender27v2',JSON.stringify(items))}catch(err){}}
 // ---- Synchronisierung (Supabase) ----
-const APP_VER='9';
+const APP_VER='10';
 const SB_URL='https://njykmsktjbqljefqcmzw.supabase.co';
 const SB_KEY='sb_publishable_syfAV9ijZAAIAScPRQX-Yg_wJ07fnZC';
 let sess=null;
@@ -356,7 +356,7 @@ function authErr(err){
 
 // ---- Startseite ----
 const MODULES=[
-  {id:'kalender',name:'Kalender',svg:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>'}
+  {id:'kalender',name:'Kalender',view:'calView',open:()=>render(),svg:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>'}
 ];
 function renderHome(){
   const h=new Date().getHours();
@@ -387,9 +387,12 @@ function renderHome(){
   });
 }
 function route(){
-  const cal=location.hash==='#kalender';
-  $('homeView').hidden=cal;$('calView').hidden=!cal;$('addBtn').hidden=!cal;
-  if(cal)render();else renderHome();
+  const id=location.hash.replace('#','');
+  const m=MODULES.find(x=>x.id===id);
+  $('homeView').hidden=!!m;
+  MODULES.forEach(x=>{const el=$(x.view);if(el)el.hidden=(x!==m);});
+  $('addBtn').hidden=!(m&&m.id==='kalender');
+  if(!m)renderHome();else if(m.open)m.open();
   menu(false);
   window.scrollTo(0,0);
 }
@@ -671,7 +674,7 @@ document.getElementById('authLater').onclick=()=>{document.getElementById('auth'
 document.getElementById('syncBtn').onclick=async()=>{
   if(sess){
     if(pushSupported())await disablePush(true);
-    sess=null;saveSess();items=[];userName='';try{localStorage.removeItem('kalender_name')}catch(err){}save();render();setStatus('');pushState();
+    sess=null;saveSess();window.dispatchEvent(new Event('kalender-logout'));items=[];userName='';try{localStorage.removeItem('kalender_name')}catch(err){}save();render();setStatus('');pushState();
   }else showAuth();
 };
 document.getElementById('pushBtn').onclick=()=>{
@@ -689,5 +692,6 @@ setStatus('');
 route();
 if(sess){syncNow();pushState();}else showAuth();
 </script>
+<script src="notes.js"></script>
 </body>
 </html>
