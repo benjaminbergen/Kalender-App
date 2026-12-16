@@ -92,8 +92,12 @@
         if(j&&j.item){cur={t:j.item.name,a:(j.item.artists||j.item.show&&[j.item.show]||[]).map(x=>x.name).join(', '),img:(j.item.album&&j.item.album.images||j.item.images||[]).slice(-1)[0],playing:!!j.is_playing,pos:j.progress_ms||0,dur:j.item.duration_ms||1,at:Date.now()};msg='';}
         else{cur=null;msg='Gerade nichts aktiv. Starte Spotify auf einem Gerät.';}}
       else if(r.status===401){await access();}
-      else if(r.status===403){msg='Spotify verweigert den Zugriff (Konto nicht im Entwicklermodus eingetragen?).';}
       else if(r.status===429){msg='Spotify bremst gerade, kurz warten.';}
+      else{
+        let d='';try{const j=await r.json();d=(j&&j.error&&(j.error.message||j.error.reason||j.error))||'';}catch(e){}
+        msg='Spotify meldet Fehler '+r.status+(d?': '+d:'')+'.';
+        if(r.status===403)msg+=' Mögliche Gründe: dein Konto steht nicht unter „User Management“ der Spotify-App (genau die E-Mail deines Spotify-Kontos), oder die Client-ID gehört zu einer anderen App.';
+      }
     }catch(e){msg='Spotify nicht erreichbar.';}
     busy=false;render();
   }
