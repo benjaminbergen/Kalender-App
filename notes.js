@@ -277,6 +277,6 @@
     svg:'<svg viewBox="0 0 24 24"><path d="M6 3.5h9l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V5A1.5 1.5 0 0 1 6.5 3.5z"/><path d="M14.5 3.5V8H19M8.5 12h7M8.5 16h5"/></svg>',
     open:()=>{renderList();sync();}
   });
-  window.__notes={list:()=>notes,sync:sync};
+  window.__notes={list:()=>notes,sync:sync,open:id=>{const x=notes.find(y=>y.id===id);if(x)openEditor(x);}};
   route();
 })();
