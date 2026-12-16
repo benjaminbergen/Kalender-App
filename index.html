@@ -81,6 +81,7 @@ body.searching .fab{display:none}
 .cats button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 6px;border-radius:999px;border:1px solid var(--line);font-size:13px}
 .cats button.on{background:var(--line);border-color:var(--muted)}
 .cd{width:8px;height:8px;border-radius:50%;flex:none}
+#form .row2 #loc{flex:1;min-width:0;text-align:right}
 </style>
 </head>
 <body>
@@ -113,6 +114,8 @@ body.searching .fab{display:none}
         <button type="button" data-c="s"><span class="cd" style="background:#a855f7"></span>Sonstiges</button>
       </div>
       <label class="row2">Uhrzeit <input type="time" id="tm"><button type="button" id="clearTm" aria-label="Uhrzeit entfernen">×</button></label>
+      <label class="row2">Ende <input type="time" id="tm2"></label>
+      <label class="row2">Ort <input type="text" id="loc" placeholder="optional" autocomplete="off"></label>
       <label class="row2">Von <input type="date" id="from"></label>
       <label class="row2">Bis <input type="date" id="until"><button type="button" id="clearUntil" aria-label="Datum entfernen">×</button></label>
       <label class="row2">Wiederholen <select id="rep"><option value="">Nie</option><option value="w">Wöchentlich</option><option value="m">Monatlich</option><option value="y">Jährlich</option></select></label>
@@ -162,9 +165,7 @@ const T26=[[2,'Kurzarbeit: E_LK_1 (HOE)','09:45–11:15','A 203'],
 const BASE={};
 function add(y,m,d,o){const k=y+'-'+m+'-'+d;(BASE[k]=BASE[k]||[]).push(o);}
 H.forEach(([m,d,t])=>add(2027,m,d,{t:t,h:1}));
-T.forEach(([m,d,t,time,loc])=>add(2027,m,d,{t:t,time:time,loc:loc}));
 H26.forEach(([d,t])=>add(2026,12,d,{t:t,h:1}));
-T26.forEach(([d,t,time,loc])=>add(2026,12,d,{t:t,time:time,loc:loc}));
 
 const $=id=>document.getElementById(id);
 const REP={w:'wöchentlich',m:'monatlich',y:'jährlich'};
@@ -196,6 +197,14 @@ function load(){
   return out;
 }
 let items=load();
+(function seed(){
+  try{if(localStorage.getItem('kalender_seed1'))return;}catch(err){}
+  const add=(y,m,d,t,time,loc)=>{const n=y*10000+m*100+d;const pr=(time||'').split('–');items.push({id:uid(),t:t,s:n,e:n,time:pr[0]||'',timeEnd:pr[1]||'',loc:loc||'',rep:'',cat:''});};
+  T.forEach(([m,d,t,time,loc])=>add(2027,m,d,t,time,loc));
+  T26.forEach(([d,t,time,loc])=>add(2026,12,d,t,time,loc));
+  save();
+  try{localStorage.setItem('kalender_seed1','1')}catch(err){}
+})();
 function save(){try{localStorage.setItem('kalender27v2',JSON.stringify(items))}catch(err){}}
 
 function itemsOn(d){
@@ -216,7 +225,7 @@ function itemsOn(d){
 }
 function dayList(d){
   const base=(BASE[key(d)]||[]).map(x=>({t:x.t,h:x.h,time:x.time,loc:x.loc}));
-  const mine=itemsOn(d).map(it=>({t:it.t,time:it.time,it:it}));
+  const mine=itemsOn(d).map(it=>({t:it.t,time:it.time,tr:it.time?(it.time+(it.timeEnd?'–'+it.timeEnd:'')):'',loc:it.loc,it:it}));
   return base.concat(mine).sort((a,b)=>(a.h?1:0)-(b.h?1:0)||(a.time||'99').localeCompare(b.time||'99'));
 }
 
@@ -291,7 +300,7 @@ function renderPanel(){
     tt.appendChild(document.createTextNode(x.t));
     left.appendChild(tt);
     const it=x.it;
-    const parts=[x.time,x.loc];
+    const parts=[x.tr||x.time,x.loc];
     if(it){if(it.cat)parts.push(CATS[it.cat][0]);if(it.e>it.s)parts.push(fmt(it.s)+' – '+fmt(it.e));if(it.rep)parts.push(REP[it.rep]);}
     const sub=parts.filter(Boolean).join(' · ');
     if(sub)left.appendChild(mk('div','sub',sub));
@@ -314,6 +323,8 @@ function openSheet(it){
   editing=it||null;
   $('txt').value=it?it.t:'';
   $('tm').value=it?(it.time||''):'';
+  $('tm2').value=it?(it.timeEnd||''):'';
+  $('loc').value=it?(it.loc||''):'';
   $('until').value=it&&it.e>it.s?inp(it.e):'';
   $('rep').value=it?(it.rep||''):'';
   $('sub').textContent=it?'Speichern':'Hinzufügen';
@@ -327,7 +338,7 @@ function openSheet(it){
 function startEdit(it){openSheet(it);}
 function stopEdit(){
   editing=null;
-  $('txt').value='';$('tm').value='';$('until').value='';$('rep').value='';
+  $('txt').value='';$('tm').value='';$('tm2').value='';$('loc').value='';$('until').value='';$('rep').value='';
   $('sheet').hidden=true;
 }
 $('from').onchange=upDate;
@@ -351,7 +362,7 @@ $('form').onsubmit=ev=>{
   const u=$('until').value;
   let en=u?parseInt(u.replace(/-/g,''),10):start;
   if(en<start)en=start;
-  const data={t:text,time:$('tm').value,s:start,e:en,rep:$('rep').value,cat:curCat};
+  const data={t:text,time:$('tm').value,timeEnd:$('tm').value?$('tm2').value:'',loc:$('loc').value.trim(),s:start,e:en,rep:$('rep').value,cat:curCat};
   if(editing)Object.assign(editing,data);else items.push(Object.assign({id:uid()},data));
   save();stopEdit();
   const sd=toDate(start);
