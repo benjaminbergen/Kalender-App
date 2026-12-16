@@ -243,7 +243,7 @@ function load(){
 let items=load();
 function save(){try{localStorage.setItem('kalender27v2',JSON.stringify(items))}catch(err){}}
 // ---- Synchronisierung (Supabase) ----
-const APP_VER='11';
+const APP_VER='12';
 const SB_URL='https://njykmsktjbqljefqcmzw.supabase.co';
 const SB_KEY='sb_publishable_syfAV9ijZAAIAScPRQX-Yg_wJ07fnZC';
 let sess=null;
@@ -694,5 +694,6 @@ if(sess){syncNow();pushState();}else showAuth();
 </script>
 <script src="notes.js"></script>
 <script src="trading.js"></script>
+<script src="weather.js"></script>
 </body>
 </html>
