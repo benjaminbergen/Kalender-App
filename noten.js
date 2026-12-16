@@ -92,7 +92,15 @@
     const w=s.share/100;return k*w+m*(1-w);
   }
   const gradeOf=p=>f1(Math.max(1,Math.min(6,(17-p)/3)));
-  function sorted(){return S.slice().sort((a,b)=>(a.pos-b.pos)||String(a.created).localeCompare(String(b.created)));}
+  function sorted(){
+    // Beste Fachnote zuerst, Fächer ohne Noten am Ende
+    return S.slice().sort((a,b)=>{
+      const x=subjAvg(a),y=subjAvg(b);
+      if(x==null&&y==null)return (a.pos-b.pos)||a.name.localeCompare(b.name,'de');
+      if(x==null)return 1;if(y==null)return -1;
+      return (y-x)||a.name.localeCompare(b.name,'de');
+    });
+  }
 
   function render(){
     const hb=$('gHj');hb.innerHTML='';
