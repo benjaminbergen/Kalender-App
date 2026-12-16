@@ -100,7 +100,7 @@ body.searching .fab{display:none}
 .tile svg{width:26px;height:26px;fill:none;stroke:var(--fg);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .todayH{font-size:12px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px}
 #homeView{position:relative}
-#menuBtn{position:absolute;top:10px;left:-8px;padding:10px}
+#menuBtn{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:calc(6px + env(safe-area-inset-left,0px));padding:10px;z-index:5}
 #menuBtn svg{width:26px;height:26px;fill:none;stroke:var(--fg);stroke-width:1.8;stroke-linecap:round;display:block}
 #scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30}
 #scrim[hidden]{display:none}
@@ -243,7 +243,7 @@ function load(){
 let items=load();
 function save(){try{localStorage.setItem('kalender27v2',JSON.stringify(items))}catch(err){}}
 // ---- Synchronisierung (Supabase) ----
-const APP_VER='8';
+const APP_VER='9';
 const SB_URL='https://njykmsktjbqljefqcmzw.supabase.co';
 const SB_KEY='sb_publishable_syfAV9ijZAAIAScPRQX-Yg_wJ07fnZC';
 let sess=null;
