@@ -82,6 +82,12 @@ body.searching .fab{display:none}
 .cats button.on{background:var(--line);border-color:var(--muted)}
 .cd{width:8px;height:8px;border-radius:50%;flex:none}
 #form .row2 #loc{flex:1;min-width:0;text-align:right}
+#authForm input{width:100%;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px}
+#authForm .btns button{font-size:14px;padding:12px 6px}
+.sync{display:flex;justify-content:space-between;align-items:center;margin-top:18px;font-size:12px;color:var(--muted)}
+.sync button{color:var(--muted);font-size:12px;text-decoration:underline}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+#toast.show{opacity:1}
 </style>
 </head>
 <body>
@@ -98,8 +104,21 @@ body.searching .fab{display:none}
 <section class="panel">
   <h2 id="selTitle"></h2>
   <div id="list"></div>
+  <div class="sync"><span id="syncTxt"></span><button id="syncBtn"></button></div>
 
 </section>
+<div class="sheet" id="auth" hidden>
+  <div class="card">
+    <h3>Anmelden</h3>
+    <div class="sheetDate">Damit deine Termine auf allen Geräten gleich sind</div>
+    <form id="authForm">
+      <input id="em" type="email" placeholder="E-Mail" autocomplete="username" autocapitalize="none" autocorrect="off">
+      <input id="pw" type="password" placeholder="Passwort (mindestens 6 Zeichen)" autocomplete="current-password">
+      <div class="sheetDate" id="authMsg"></div>
+      <div class="btns"><button type="button" id="authLater">Später</button><button type="button" id="authSignup">Konto erstellen</button><button type="submit">Anmelden</button></div>
+    </form>
+  </div>
+</div>
 <button class="fab" id="addBtn" aria-label="Neuer Termin">+</button>
 <div class="sheet" id="sheet" hidden>
   <div class="card">
@@ -134,33 +153,8 @@ function label(i){return i===0?'Dez ’26':(i===12?'Dez ’27':MS[i-1]);}
 // Feiertage und besondere Tage 2027 [Monat, Tag, Titel]
 const H=[[1,1,'Neujahr'],[1,6,'Heilige Drei Könige'],[2,4,'Altweiberfasching'],[2,8,'Rosenmontag'],[2,9,'Faschingsdienstag'],[2,10,'Aschermittwoch'],[2,14,'Valentinstag'],[3,8,'Internationaler Frauentag'],[3,21,'Palmsonntag'],[3,25,'Gründonnerstag'],[3,26,'Karfreitag'],[3,28,'Beginn der Sommerzeit'],[3,28,'Ostersonntag'],[3,29,'Ostermontag'],[5,1,'Erster Mai'],[5,6,'Christi Himmelfahrt'],[5,6,'Vatertag'],[5,9,'Muttertag'],[5,16,'Pfingstsonntag'],[5,17,'Pfingstmontag'],[5,27,'Fronleichnam'],[8,8,'Friedensfest'],[8,15,'Mariä Himmelfahrt'],[9,20,'Weltkindertag'],[10,3,'Erntedankfest'],[10,3,'Tag der Deutschen Einheit'],[10,31,'Ende der Sommerzeit'],[10,31,'Halloween'],[10,31,'Reformationstag'],[11,1,'Allerheiligen'],[11,2,'Allerseelen'],[11,11,'St. Martin'],[11,17,'Buß- und Bettag'],[11,21,'Totensonntag'],[11,28,'1. Advent'],[12,5,'2. Advent'],[12,6,'Nikolaus'],[12,12,'3. Advent'],[12,19,'4. Advent'],[12,24,'Heiligabend'],[12,25,'1. Weihnachtsfeiertag'],[12,26,'2. Weihnachtsfeiertag'],[12,31,'Silvester']];
 
-// Termine 2027 [Monat, Tag, Titel, Zeit, Ort]
-const T=[[1,12,'Kurstreffen','19:00–20:00',''],
-[2,12,'Kurzarbeit: E_LK_1 (HOE)','09:45–11:15','B 210'],
-[2,15,'Kurzarbeit: Ek_LK_2 (STE)','11:30–13:00','A 107'],
-[2,17,'Kurzarbeit: Bio_LK_2 (GU)','07:55–09:25','B 20'],
-[2,22,'Kurzarbeit: D_GK_2 (BRI)','14:00–15:30','A 202'],
-[2,25,'Kurzarbeit: M_GK_1 (KER)','07:55–09:25','A 204'],
-[3,5,'Kurzarbeit: SkG_GK_2 (XLJ)','11:30–13:00','A 110'],
-[3,9,'Kurzarbeit: Ch_GK_1 (PIN)','09:45–11:15','B 31'],
-[3,17,'Kurzarbeit: RelEv_GK_1 (MEI)','12:15–13:50','A 107'],
-[4,12,'Kurzarbeit: BK_GK_3 (SUR)','07:55–09:25','AU 6'],
-[4,28,'Kurzarbeit: Bio_LK_2 (GU)','07:55–09:25','B 20'],
-[4,30,'Kurzarbeit: E_LK_1 (HOE)','09:45–11:15','B 210'],
-[5,3,'Kurzarbeit: Ek_LK_2 (STE)','11:30–13:00','A 102']];
-
 // Dezember 2026 [Tag, Titel]
 const H26=[[6,'2. Advent'],[6,'Nikolaus'],[13,'3. Advent'],[20,'4. Advent'],[24,'Heiligabend'],[25,'1. Weihnachtsfeiertag'],[26,'2. Weihnachtsfeiertag'],[31,'Silvester']];
-// Dezember 2026 [Tag, Titel, Zeit, Ort]
-const T26=[[2,'Kurzarbeit: E_LK_1 (HOE)','09:45–11:15','A 203'],
-[3,'Kurzarbeit: Ek_LK_2 (STE)','11:30–13:00','A 107'],
-[3,'Dienst (A)','17:00–22:00',''],
-[7,'Dienst (18 Uhr)','18:00–22:00',''],
-[9,'Kurzarbeit: Bio_LK_2 (GU)','07:55–09:25','B 20'],
-[10,'Dienst (A)','17:00–22:00',''],
-[14,'Dienst (A)','17:00–22:00',''],
-[20,'Dienst (M)','11:30–15:30',''],
-[28,'Dienst (A)','17:00–22:00','']];
 
 const BASE={};
 function add(y,m,d,o){const k=y+'-'+m+'-'+d;(BASE[k]=BASE[k]||[]).push(o);}
@@ -169,7 +163,8 @@ H26.forEach(([d,t])=>add(2026,12,d,{t:t,h:1}));
 
 const $=id=>document.getElementById(id);
 const REP={w:'wöchentlich',m:'monatlich',y:'jährlich'};
-function uid(){return Math.random().toString(36).slice(2,9)}
+function uid(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)})}
+function isUuid(x){return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x||'')}
 function dnum(d){return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
 function toDate(n){return new Date(Math.floor(n/10000),Math.floor(n/100)%100-1,n%100)}
 function dayIdx(d){return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)}
@@ -197,15 +192,126 @@ function load(){
   return out;
 }
 let items=load();
-(function seed(){
-  try{if(localStorage.getItem('kalender_seed1'))return;}catch(err){}
-  const add=(y,m,d,t,time,loc)=>{const n=y*10000+m*100+d;const pr=(time||'').split('–');items.push({id:uid(),t:t,s:n,e:n,time:pr[0]||'',timeEnd:pr[1]||'',loc:loc||'',rep:'',cat:''});};
-  T.forEach(([m,d,t,time,loc])=>add(2027,m,d,t,time,loc));
-  T26.forEach(([d,t,time,loc])=>add(2026,12,d,t,time,loc));
-  save();
-  try{localStorage.setItem('kalender_seed1','1')}catch(err){}
-})();
 function save(){try{localStorage.setItem('kalender27v2',JSON.stringify(items))}catch(err){}}
+// ---- Synchronisierung (Supabase) ----
+const APP_VER='4';
+const SB_URL='https://njykmsktjbqljefqcmzw.supabase.co';
+const SB_KEY='sb_publishable_syfAV9ijZAAIAScPRQX-Yg_wJ07fnZC';
+let sess=null;
+try{sess=JSON.parse(localStorage.getItem('kalender_sess')||'null')}catch(err){}
+function saveSess(){try{if(sess)localStorage.setItem('kalender_sess',JSON.stringify(sess));else localStorage.removeItem('kalender_sess')}catch(err){}}
+let toastT=null;
+function toast(msg){
+  let t=document.getElementById('toast');
+  if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t);}
+  t.textContent=msg;t.className='show';
+  clearTimeout(toastT);toastT=setTimeout(()=>{t.className='';},3500);
+}
+function setStatus(txt){
+  const a=document.getElementById('syncTxt'),b=document.getElementById('syncBtn');
+  if(a)a.textContent=(sess?txt:'Nur auf diesem Gerät')+' · Version '+APP_VER;
+  if(b)b.textContent=sess?'Abmelden':'Anmelden';
+}
+async function authCall(path,body){
+  const r=await fetch(SB_URL+'/auth/v1/'+path,{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error_description||j.msg||j.message||('Fehler '+r.status));
+  return j;
+}
+function takeSession(j){
+  sess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:(j.user&&j.user.id)||(sess&&sess.uid)||''};
+  saveSess();
+}
+async function freshToken(){
+  if(!sess)throw new Error('nologin');
+  if(sess.expires_at-60<Date.now()/1000){
+    try{takeSession(await authCall('token?grant_type=refresh_token',{refresh_token:sess.refresh_token}));}
+    catch(err){
+      if(err instanceof TypeError)throw err;
+      sess=null;saveSess();setStatus('');showAuth();throw new Error('nologin');
+    }
+  }
+  return sess.access_token;
+}
+async function rest(method,query,body,extra){
+  const tok=await freshToken();
+  const r=await fetch(SB_URL+'/rest/v1/events'+query,{method:method,headers:Object.assign({'apikey':SB_KEY,'Authorization':'Bearer '+tok,'Content-Type':'application/json'},extra||{}),body:body?JSON.stringify(body):undefined});
+  if(!r.ok){const t=await r.text();throw new Error(t||('Fehler '+r.status));}
+  if(r.status===204)return null;
+  const tx=await r.text();
+  return tx?JSON.parse(tx):null;
+}
+function numD(x){return parseInt(String(x).replace(/-/g,''),10)}
+function toRow(it){return {id:it.id,title:it.t,start_date:inp(it.s),end_date:inp(it.e),time_start:it.time||null,time_end:it.timeEnd||null,location:it.loc||null,rep:it.rep||null,cat:it.cat||null,updated_at:new Date().toISOString()};}
+function fromRow(r){return {id:r.id,t:r.title,s:numD(r.start_date),e:numD(r.end_date),time:r.time_start||'',timeEnd:r.time_end||'',loc:r.location||'',rep:r.rep||'',cat:r.cat||''};}
+function sameItem(a,b){return a.t===b.t&&a.s===b.s&&a.e===b.e&&(a.time||'')===(b.time||'');}
+let syncing=false;
+async function syncNow(){
+  if(!sess||syncing)return;
+  if(!document.getElementById('sheet').hidden)return;
+  syncing=true;setStatus('Synchronisiere …');
+  try{
+    let rem=((await rest('GET','?select=*&order=start_date'))||[]).map(fromRow);
+    const flag='kalender_migr_'+sess.uid;
+    let done=false;try{done=!!localStorage.getItem(flag)}catch(err){}
+    if(!done){
+      const up=items.filter(it=>!rem.some(r=>sameItem(r,it)));
+      if(up.length){
+        const rows=up.map(it=>{if(!isUuid(it.id))it.id=uid();return toRow(it);});
+        await rest('POST','',rows,{Prefer:'return=minimal'});
+        rem=((await rest('GET','?select=*&order=start_date'))||[]).map(fromRow);
+      }
+      try{localStorage.setItem(flag,'1')}catch(err){}
+    }
+    if(document.getElementById('sheet').hidden){items=rem;save();render();}
+    setStatus('Synchronisiert');
+  }catch(err){
+    if(err.message!=='nologin')setStatus('Offline, letzter Stand');
+  }
+  syncing=false;
+}
+async function pushSave(it,isNew){
+  if(!sess)return;
+  try{
+    if(isNew)await rest('POST','',toRow(it),{Prefer:'return=minimal'});
+    else await rest('PATCH','?id=eq.'+it.id,toRow(it),{Prefer:'return=minimal'});
+    setStatus('Synchronisiert');
+  }catch(err){if(err.message!=='nologin'){toast('Nicht gespeichert. Bist du online?');setStatus('Nicht synchronisiert');}}
+}
+async function pushDel(it){
+  if(!sess)return;
+  try{await rest('DELETE','?id=eq.'+it.id,null,{Prefer:'return=minimal'});setStatus('Synchronisiert');}
+  catch(err){if(err.message!=='nologin'){toast('Nicht gelöscht. Bist du online?');setStatus('Nicht synchronisiert');}}
+}
+function showAuth(){const a=document.getElementById('auth');if(a){document.getElementById('authMsg').textContent='';a.hidden=false;}}
+function authErr(err){
+  const m=String(err.message||err);
+  if(err instanceof TypeError)return 'Keine Verbindung. Bist du online?';
+  if(/Invalid login/i.test(m))return 'E-Mail oder Passwort stimmt nicht.';
+  if(/not confirmed/i.test(m))return 'Dein Konto ist noch nicht freigeschaltet.';
+  if(/already registered/i.test(m))return 'Diese E-Mail hat schon ein Konto. Tippe auf Anmelden.';
+  if(/Password should/i.test(m))return 'Das Passwort braucht mindestens 6 Zeichen.';
+  if(/signups? not allowed|closed|Registrierung/i.test(m))return 'Neue Konten sind gesperrt.';
+  return m;
+}
+async function doLogin(signup){
+  const email=document.getElementById('em').value.trim(),pw=document.getElementById('pw').value;
+  const msg=document.getElementById('authMsg');
+  if(!email||!pw){msg.textContent='Bitte E-Mail und Passwort eingeben.';return;}
+  msg.textContent='Einen Moment …';
+  try{
+    if(signup){
+      const j=await authCall('signup',{email:email,password:pw});
+      if(j.access_token){takeSession(j);}
+      else{msg.textContent='Konto angelegt. Sobald es freigeschaltet ist, tippe auf Anmelden.';return;}
+    }else{
+      takeSession(await authCall('token?grant_type=password',{email:email,password:pw}));
+    }
+    document.getElementById('auth').hidden=true;document.getElementById('pw').value='';
+    syncNow();
+  }catch(err){msg.textContent=authErr(err);}
+}
+
 
 function itemsOn(d){
   const di=dayIdx(d);
@@ -310,7 +416,7 @@ function renderPanel(){
       const ed=mk('button','','Bearbeiten');
       ed.onclick=()=>startEdit(it);
       const del=mk('button','','Löschen');
-      del.onclick=()=>{items=items.filter(y=>y!==it);save();if(editing===it)stopEdit();render();};
+      del.onclick=()=>{items=items.filter(y=>y!==it);save();if(editing===it)stopEdit();render();pushDel(it);};
       act.append(ed,del);
       row.appendChild(act);
     }
@@ -363,7 +469,9 @@ $('form').onsubmit=ev=>{
   let en=u?parseInt(u.replace(/-/g,''),10):start;
   if(en<start)en=start;
   const data={t:text,time:$('tm').value,timeEnd:$('tm').value?$('tm2').value:'',loc:$('loc').value.trim(),s:start,e:en,rep:$('rep').value,cat:curCat};
-  if(editing)Object.assign(editing,data);else items.push(Object.assign({id:uid()},data));
+  let target,isNew=false;
+  if(editing){Object.assign(editing,data);target=editing;}else{target=Object.assign({id:uid()},data);items.push(target);isNew=true;}
+  pushSave(target,isNew);
   save();stopEdit();
   const sd=toDate(start);
   if(sd.getFullYear()===2026&&sd.getMonth()===11){mi=0;sel=sd;}
@@ -407,8 +515,19 @@ $('grid').addEventListener('touchend',ev=>{
 },{passive:true});
 
 if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
+document.getElementById('authForm').onsubmit=ev=>{ev.preventDefault();doLogin(false);};
+document.getElementById('authSignup').onclick=()=>doLogin(true);
+document.getElementById('authLater').onclick=()=>{document.getElementById('auth').hidden=true;};
+document.getElementById('syncBtn').onclick=()=>{
+  if(sess){sess=null;saveSess();items=[];save();render();setStatus('');}
+  else showAuth();
+};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow();});
+setInterval(()=>{if(document.visibilityState==='visible')syncNow();},90000);
 goToday();
 render();
+setStatus('');
+if(sess)syncNow();else showAuth();
 </script>
 </body>
 </html>
