@@ -25,6 +25,14 @@
 .tC{font-size:13px;margin-top:2px}
 .tUp{color:#1a9d4b}.tDn{color:#d6322c}.tFl{color:var(--muted)}
 .tX{flex:none;color:var(--muted);font-size:20px;padding:4px 6px;line-height:1}
+.tRow{cursor:pointer}
+#tvBox{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+#tvBox[hidden]{display:none}
+.tvHead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.tvHead b{flex:1;font-size:17px}
+.tvHead button{border:1px solid var(--line);border-radius:8px;padding:6px 14px;font-size:15px}
+#tvWrap{flex:1;min-height:0}
+#tvWrap .tradingview-widget-container,#tvWrap .tradingview-widget-container__widget{height:100%;width:100%}
 .tFoot{font-size:12px;color:var(--muted);margin-top:14px;line-height:1.5}
 `;
   document.head.appendChild(css);
@@ -36,8 +44,42 @@
 <form class="tAdd" id="tForm"><input id="tIn" placeholder="Kürzel, z. B. AAPL" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"><button type="submit">Hinzufügen</button></form>
 <div class="tSug" id="tSug"></div>
 <div id="tList"></div>
-<div class="tFoot">Kurse von Yahoo Finance, ohne Gewähr und teils um einige Minuten verzögert. Keine Anlageberatung. Kürzel: deutsche Aktien enden auf .DE (SAP.DE), Krypto auf -USD (BTC-USD), Indizes beginnen mit ^ (^GDAXI = DAX).</div>`;
+<div class="tFoot">Kurse von Yahoo Finance, ohne Gewähr und teils um einige Minuten verzögert. Keine Anlageberatung. Auf einen Wert tippen öffnet den TradingView-Chart. Kürzel: deutsche Aktien enden auf .DE (SAP.DE), Krypto auf -USD (BTC-USD), Indizes beginnen mit ^ (^GDAXI = DAX).</div>`;
   document.body.insertBefore(v,document.getElementById('scrim'));
+
+  const tv=document.createElement('div');
+  tv.id='tvBox';tv.hidden=true;
+  tv.innerHTML='<div class="tvHead"><b id="tvT"></b><button id="tvX" aria-label="Schließen">Schließen</button></div><div id="tvWrap"></div>';
+  document.body.appendChild(tv);
+  const TVMAP={'^GDAXI':'XETR:DAX','^GSPC':'SP:SPX','^IXIC':'NASDAQ:IXIC','^DJI':'DJ:DJI','^STOXX50E':'TVC:SX5E','^FTSE':'TVC:UKX'};
+  function tvSym(y){
+    if(TVMAP[y])return TVMAP[y];
+    let m=y.match(/^(.+)-USD$/);if(m)return 'COINBASE:'+m[1]+'USD';
+    m=y.match(/^(.+)\.DE$/);if(m)return 'XETR:'+m[1];
+    m=y.match(/^(.+)\.PA$/);if(m)return 'EURONEXT:'+m[1];
+    m=y.match(/^(.+)\.L$/);if(m)return 'LSE:'+m[1];
+    m=y.match(/^(.+)\.SW$/);if(m)return 'SIX:'+m[1];
+    m=y.match(/^(.+)\.AS$/);if(m)return 'EURONEXT:'+m[1];
+    m=y.match(/^(.+)\.MI$/);if(m)return 'MIL:'+m[1];
+    m=y.match(/^(.+)=X$/);if(m)return 'FX_IDC:'+m[1];
+    return y;
+  }
+  function isDark(){const t=document.documentElement.getAttribute('data-theme');return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);}
+  function openChart(it){
+    $('tvT').textContent=it.symbol+(it.name?' · '+it.name:'');
+    const w=$('tvWrap');w.innerHTML='';
+    const c=document.createElement('div');c.className='tradingview-widget-container';
+    const inner=document.createElement('div');inner.className='tradingview-widget-container__widget';
+    c.appendChild(inner);
+    const sc=document.createElement('script');
+    sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+    sc.async=true;
+    sc.text=JSON.stringify({autosize:true,symbol:tvSym(it.symbol),interval:'D',timezone:'Europe/Berlin',theme:isDark()?'dark':'light',style:'1',locale:'de_DE',allow_symbol_change:true,hide_side_toolbar:true,save_image:false,calendar:false,support_host:'https://www.tradingview.com'});
+    c.appendChild(sc);w.appendChild(c);
+    tv.hidden=false;
+  }
+  function closeChart(){tv.hidden=true;$('tvWrap').innerHTML='';}
+  $('tvX').onclick=closeChart;
 
   const SUG=[['AAPL','Apple'],['NVDA','Nvidia'],['TSLA','Tesla'],['SAP.DE','SAP'],['^GDAXI','DAX'],['^GSPC','S&P 500'],['BTC-USD','Bitcoin'],['VWCE.DE','FTSE All-World ETF']];
   function fmt(n,cur){
@@ -63,6 +105,7 @@
     list.forEach(it=>{
       const q=quotes[it.symbol];
       const row=mk('div','tRow');
+      row.onclick=()=>openChart(it);
       const l=mk('div','tL');
       l.appendChild(mk('div','tSym',it.symbol));
       l.appendChild(mk('div','tNm',(q&&q.name)||it.name||''));
@@ -82,7 +125,7 @@
         row.appendChild(r);
       }
       const x=mk('button','tX','×');x.setAttribute('aria-label',it.symbol+' entfernen');
-      x.onclick=()=>remove(it);
+      x.onclick=e=>{e.stopPropagation();remove(it);};
       row.appendChild(x);
       box.appendChild(row);
     });
@@ -138,7 +181,8 @@
   $('tRef').onclick=refresh;
   $('tForm').onsubmit=e=>{e.preventDefault();const i=$('tIn');add(i.value);i.value='';};
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!v.hidden)refresh();});
-  window.addEventListener('kalender-logout',()=>{list=[];quotes={};persist();if(!v.hidden)render();});
+  window.addEventListener('hashchange',()=>{if(!tv.hidden)closeChart();});
+  window.addEventListener('kalender-logout',()=>{closeChart();list=[];quotes={};persist();if(!v.hidden)render();});
 
   MODULES.push({
     id:'trading',name:'Trading',view:'tradeView',
