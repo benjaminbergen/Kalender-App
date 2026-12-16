@@ -88,6 +88,9 @@ body.searching .fab{display:none}
 .sync button{color:var(--muted);font-size:12px;text-decoration:underline}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
 #toast.show{opacity:1}
+.sync[hidden]{display:none}
+.sync select{background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font-size:12px}
+.sync label{display:flex;align-items:center;gap:6px}
 </style>
 </head>
 <body>
@@ -105,6 +108,10 @@ body.searching .fab{display:none}
   <h2 id="selTitle"></h2>
   <div id="list"></div>
   <div class="sync"><span id="syncTxt"></span><button id="syncBtn"></button></div>
+  <div class="sync" id="pushRow" hidden>
+    <button id="pushBtn" style="text-align:left"></button>
+    <label>Erinnerung <select id="pushMin"><option value="30">30 Min.</option><option value="60">1 Std.</option><option value="120">2 Std.</option><option value="300" selected>5 Std.</option><option value="720">12 Std.</option><option value="1440">1 Tag</option></select> vorher</label>
+  </div>
 
 </section>
 <div class="sheet" id="auth" hidden>
@@ -194,7 +201,7 @@ function load(){
 let items=load();
 function save(){try{localStorage.setItem('kalender27v2',JSON.stringify(items))}catch(err){}}
 // ---- Synchronisierung (Supabase) ----
-const APP_VER='4';
+const APP_VER='5';
 const SB_URL='https://njykmsktjbqljefqcmzw.supabase.co';
 const SB_KEY='sb_publishable_syfAV9ijZAAIAScPRQX-Yg_wJ07fnZC';
 let sess=null;
@@ -233,9 +240,9 @@ async function freshToken(){
   }
   return sess.access_token;
 }
-async function rest(method,query,body,extra){
+async function rest(method,query,body,extra,table){
   const tok=await freshToken();
-  const r=await fetch(SB_URL+'/rest/v1/events'+query,{method:method,headers:Object.assign({'apikey':SB_KEY,'Authorization':'Bearer '+tok,'Content-Type':'application/json'},extra||{}),body:body?JSON.stringify(body):undefined});
+  const r=await fetch(SB_URL+'/rest/v1/'+(table||'events')+query,{method:method,headers:Object.assign({'apikey':SB_KEY,'Authorization':'Bearer '+tok,'Content-Type':'application/json'},extra||{}),body:body?JSON.stringify(body):undefined});
   if(!r.ok){const t=await r.text();throw new Error(t||('Fehler '+r.status));}
   if(r.status===204)return null;
   const tx=await r.text();
@@ -294,6 +301,49 @@ function authErr(err){
   if(/signups? not allowed|closed|Registrierung/i.test(m))return 'Neue Konten sind gesperrt.';
   return m;
 }
+
+// ---- Benachrichtigungen ----
+const VAPID_PUB='BMY57rBLdgzVHX6WwBNsNxia0gGPwr6jMvEXfaPL0J5b8-3O46izufnWe_Up9oouCIEXF_REX5iQWwXB-R2TqQY';
+function b64u(x){const pad='='.repeat((4-x.length%4)%4);const b=atob((x+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0));}
+function pushSupported(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;}
+async function pushState(){
+  const row=document.getElementById('pushRow'),b=document.getElementById('pushBtn'),sel=document.getElementById('pushMin');
+  if(!row)return;
+  row.hidden=!sess;
+  if(!sess)return;
+  if(!pushSupported()){b.textContent='Zum Home-Bildschirm hinzufügen für Benachrichtigungen';b.disabled=true;sel.parentNode.hidden=true;return;}
+  sel.parentNode.hidden=false;b.disabled=false;
+  let on=false;
+  try{const reg=await navigator.serviceWorker.ready;on=!!(await reg.pushManager.getSubscription())&&Notification.permission==='granted';}catch(err){}
+  b.textContent=on?'Benachrichtigungen: an (tippen zum Ausschalten)':(Notification.permission==='denied'?'Blockiert, erlaube es in den iOS-Einstellungen':'Benachrichtigungen aktivieren');
+  b.dataset.on=on?'1':'';
+  try{const r=await rest('GET','?select=remind_minutes',null,null,'push_settings');if(r&&r[0])sel.value=String(r[0].remind_minutes);}catch(err){}
+}
+async function enablePush(){
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){toast('Nicht erlaubt. Das ändert sich in den iOS-Einstellungen.');pushState();return;}
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
+    const j=sub.toJSON();
+    await rest('POST','?on_conflict=endpoint',{endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{Prefer:'resolution=merge-duplicates,return=minimal'},'push_subs');
+    toast('Benachrichtigungen sind an.');
+  }catch(err){toast('Das hat nicht geklappt: '+(err.message||err));}
+  pushState();
+}
+async function disablePush(quiet){
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    const sub=await reg.pushManager.getSubscription();
+    if(sub){
+      try{await rest('DELETE','?endpoint=eq.'+encodeURIComponent(sub.endpoint),null,{Prefer:'return=minimal'},'push_subs');}catch(err){}
+      await sub.unsubscribe();
+    }
+    if(!quiet)toast('Benachrichtigungen sind aus.');
+  }catch(err){if(!quiet)toast('Das hat nicht geklappt.');}
+  if(!quiet)pushState();
+}
 async function doLogin(signup){
   const email=document.getElementById('em').value.trim(),pw=document.getElementById('pw').value;
   const msg=document.getElementById('authMsg');
@@ -308,7 +358,7 @@ async function doLogin(signup){
       takeSession(await authCall('token?grant_type=password',{email:email,password:pw}));
     }
     document.getElementById('auth').hidden=true;document.getElementById('pw').value='';
-    syncNow();
+    syncNow();pushState();
   }catch(err){msg.textContent=authErr(err);}
 }
 
@@ -518,16 +568,25 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventLis
 document.getElementById('authForm').onsubmit=ev=>{ev.preventDefault();doLogin(false);};
 document.getElementById('authSignup').onclick=()=>doLogin(true);
 document.getElementById('authLater').onclick=()=>{document.getElementById('auth').hidden=true;};
-document.getElementById('syncBtn').onclick=()=>{
-  if(sess){sess=null;saveSess();items=[];save();render();setStatus('');}
-  else showAuth();
+document.getElementById('syncBtn').onclick=async()=>{
+  if(sess){
+    if(pushSupported())await disablePush(true);
+    sess=null;saveSess();items=[];save();render();setStatus('');pushState();
+  }else showAuth();
+};
+document.getElementById('pushBtn').onclick=()=>{
+  if(document.getElementById('pushBtn').dataset.on)disablePush(false);else enablePush();
+};
+document.getElementById('pushMin').onchange=async ev=>{
+  try{await rest('POST','?on_conflict=user_id',{remind_minutes:parseInt(ev.target.value,10)},{Prefer:'resolution=merge-duplicates,return=minimal'},'push_settings');toast('Gespeichert.');}
+  catch(err){toast('Nicht gespeichert. Bist du online?');}
 };
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow();});
 setInterval(()=>{if(document.visibilityState==='visible')syncNow();},90000);
 goToday();
 render();
 setStatus('');
-if(sess)syncNow();else showAuth();
+if(sess){syncNow();pushState();}else showAuth();
 </script>
 </body>
 </html>
