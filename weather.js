@@ -4,12 +4,12 @@
   let loc={name:'Bad Bergzabern',lat:49.1003,lon:8.0033},data=null,open=false,busy=false;
   try{const l=JSON.parse(localStorage.getItem(LKEY)||'null');if(l&&l.lat)loc=l;}catch(e){}
   try{data=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
-  const hello=document.querySelector('#homeView .hello');
+  const hello=document.querySelector('#homeView .hiBox');
   if(!hello)return;
   const css=document.createElement('style');
   css.textContent=`
-.hello{position:relative}
-#wx{position:absolute;left:0;top:56px;text-align:left;z-index:3}
+.hiBox{position:relative}
+#wx{position:absolute;left:0;top:0;text-align:left;z-index:3}
 #wxBtn{display:block;text-align:left;padding:4px 6px;border-radius:10px;line-height:1.15}
 #wxT{font-size:20px;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
 #wxH{font-size:11px;color:var(--muted);white-space:nowrap;margin-top:1px}

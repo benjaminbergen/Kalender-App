@@ -91,7 +91,14 @@ body.searching .fab{display:none}
 .sync[hidden]{display:none}
 .sync select{background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font-size:12px}
 .sync label{display:flex;align-items:center;gap:6px}
-.hello{padding:56px 0 4px;text-align:center}
+.hello{flex:1;display:flex;align-items:center;justify-content:center;padding:70px 0 24px;text-align:center}
+.hiBox{position:relative;width:100%}
+.homeSide{padding-bottom:28px}
+@media (min-width:1000px){.homeSide{position:fixed;left:32px;top:96px;width:280px;padding:0}}
+#homeView[hidden]{display:none}
+.drApp{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:12px 4px;font-size:17px;border-radius:10px}
+.drApp svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--fg);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.drSet{font-size:18px;font-weight:500;margin:30px 0 -6px;padding-top:18px;border-top:1px solid var(--line)}
 .hi{font-size:22px;color:var(--muted)}
 .hiName{font-size:56px;font-weight:600;letter-spacing:-.03em;line-height:1.1}
 .hiDate{font-size:14px;color:var(--muted);margin-top:10px}
@@ -99,7 +106,7 @@ body.searching .fab{display:none}
 .tile{width:calc((100% - 20px)/3);aspect-ratio:1;border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:10px;font-size:13px;font-weight:500;text-align:center}
 .tile svg{width:26px;height:26px;fill:none;stroke:var(--fg);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .todayH{font-size:12px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px}
-#homeView{position:relative}
+#homeView{position:relative;display:flex;flex-direction:column;min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
 #menuBtn{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:calc(6px + env(safe-area-inset-left,0px));padding:10px;z-index:5}
 #menuBtn svg{width:26px;height:26px;fill:none;stroke:var(--fg);stroke-width:1.8;stroke-linecap:round;display:block}
 #scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30}
@@ -119,16 +126,17 @@ body.searching .fab{display:none}
 <body>
 <div id="homeView" hidden>
   <button id="menuBtn" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <div class="hello">
+  <div class="hello"><div class="hiBox">
     <div class="hi" id="hiTxt"></div>
     <div class="hiName" id="hiName"></div>
     <div class="hiDate" id="hiDate"></div>
+  </div></div>
+  <div class="homeSide">
+    <h2 class="todayH">Heute</h2>
+    <div id="homeToday"></div>
+    <h2 class="todayH" style="margin-top:22px">Nächster Termin</h2>
+    <div id="homeNext"></div>
   </div>
-  <div class="tiles" id="tiles"></div>
-  <h2 class="todayH">Heute</h2>
-  <div id="homeToday"></div>
-  <h2 class="todayH" style="margin-top:22px">Nächster Termin</h2>
-  <div id="homeNext"></div>
 </div>
 <div id="calView" hidden>
 <header class="nav">
@@ -148,7 +156,9 @@ body.searching .fab{display:none}
 </div>
 <div id="scrim" hidden></div>
 <aside id="drawer" aria-hidden="true">
-  <div class="drHead"><span>Menü</span><button id="drClose" aria-label="Schließen">×</button></div>
+  <div class="drHead"><span>Apps</span><button id="drClose" aria-label="Schließen">×</button></div>
+  <div id="drApps"></div>
+  <div class="drSet">Einstellungen</div>
   <div class="drSec">Konto</div>
   <div class="sync"><span id="syncTxt"></span><button id="syncBtn"></button></div>
   <div class="drSec">Benachrichtigungen</div>
@@ -245,7 +255,7 @@ function load(){
 let items=load();
 function save(){try{localStorage.setItem('kalender27v2',JSON.stringify(items))}catch(err){}}
 // ---- Synchronisierung (Supabase) ----
-const APP_VER='20';
+const APP_VER='21';
 const SB_URL='https://njykmsktjbqljefqcmzw.supabase.co';
 const SB_KEY='sb_publishable_syfAV9ijZAAIAScPRQX-Yg_wJ07fnZC';
 let sess=null;
@@ -367,9 +377,9 @@ function renderHome(){
   $('hiName').textContent=userName;
   $('hiName').hidden=!userName;
   $('hiDate').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  const tiles=$('tiles');tiles.innerHTML='';
+  const tiles=$('drApps');tiles.innerHTML='';
   MODULES.forEach(m=>{
-    const b=mk('button','tile');
+    const b=mk('button','drApp');
     b.innerHTML=m.svg;
     b.appendChild(mk('span','',m.name));
     b.onclick=()=>{location.hash='#'+m.id;};
