@@ -99,12 +99,26 @@ body.searching .fab{display:none}
 .tile{width:calc((100% - 20px)/3);aspect-ratio:1;border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:10px;font-size:13px;font-weight:500;text-align:center}
 .tile svg{width:26px;height:26px;fill:none;stroke:var(--fg);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .todayH{font-size:12px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px}
-#foot{padding-bottom:90px}
+#homeView{position:relative}
+#menuBtn{position:absolute;top:10px;left:-8px;padding:10px}
+#menuBtn svg{width:26px;height:26px;fill:none;stroke:var(--fg);stroke-width:1.8;stroke-linecap:round;display:block}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30}
+#scrim[hidden]{display:none}
+#drawer{position:fixed;top:0;left:0;bottom:0;width:min(320px,85vw);background:var(--bg);border-right:1px solid var(--line);transform:translateX(-102%);transition:transform .22s ease;z-index:31;padding:calc(18px + env(safe-area-inset-top,0px)) 20px 20px;overflow-y:auto}
+#drawer.open{transform:none}
+.drHead{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:500;margin-bottom:18px}
+.drHead button{font-size:26px;line-height:1;padding:4px 10px}
+.drSec{font-size:12px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:22px 0 4px}
+.drHint{font-size:13px;color:var(--muted);margin-top:10px}
+#drawer .sync{flex-direction:column;align-items:flex-start;gap:10px;margin-top:8px;font-size:14px;color:var(--fg)}
+#drawer .sync button{font-size:14px;color:var(--fg);padding:6px 0;text-align:left}
+#drawer .sync span{color:var(--muted);font-size:13px}
 #homeBtn{border:1px solid var(--line);border-radius:8px;font-size:14px;flex:none}
 </style>
 </head>
 <body>
 <div id="homeView" hidden>
+  <button id="menuBtn" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <div class="hello">
     <div class="hi" id="hiTxt"></div>
     <div class="hiName" id="hiName"></div>
@@ -130,13 +144,18 @@ body.searching .fab{display:none}
   <div id="list"></div>
 </section>
 </div>
-<div id="foot">
+<div id="scrim" hidden></div>
+<aside id="drawer" aria-hidden="true">
+  <div class="drHead"><span>Menü</span><button id="drClose" aria-label="Schließen">×</button></div>
+  <div class="drSec">Konto</div>
   <div class="sync"><span id="syncTxt"></span><button id="syncBtn"></button></div>
+  <div class="drSec">Benachrichtigungen</div>
   <div class="sync" id="pushRow" hidden>
     <button id="pushBtn" style="text-align:left"></button>
     <label>Erinnerung <select id="pushMin"><option value="30">30 Min.</option><option value="60">1 Std.</option><option value="120">2 Std.</option><option value="300" selected>5 Std.</option><option value="720">12 Std.</option><option value="1440">1 Tag</option></select> vorher</label>
   </div>
-</div>
+  <div class="drHint" id="pushHint">Melde dich an, um Benachrichtigungen zu nutzen.</div>
+</aside>
 <div class="sheet" id="auth" hidden>
   <div class="card">
     <h3>Anmelden</h3>
@@ -224,7 +243,7 @@ function load(){
 let items=load();
 function save(){try{localStorage.setItem('kalender27v2',JSON.stringify(items))}catch(err){}}
 // ---- Synchronisierung (Supabase) ----
-const APP_VER='7';
+const APP_VER='8';
 const SB_URL='https://njykmsktjbqljefqcmzw.supabase.co';
 const SB_KEY='sb_publishable_syfAV9ijZAAIAScPRQX-Yg_wJ07fnZC';
 let sess=null;
@@ -371,9 +390,14 @@ function route(){
   const cal=location.hash==='#kalender';
   $('homeView').hidden=cal;$('calView').hidden=!cal;$('addBtn').hidden=!cal;
   if(cal)render();else renderHome();
+  menu(false);
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
+function menu(open){$('drawer').classList.toggle('open',open);$('scrim').hidden=!open;$('drawer').setAttribute('aria-hidden',open?'false':'true');}
+$('menuBtn').onclick=()=>menu(true);
+$('drClose').onclick=()=>menu(false);
+$('scrim').onclick=()=>menu(false);
 
 // ---- Benachrichtigungen ----
 const VAPID_PUB='BMY57rBLdgzVHX6WwBNsNxia0gGPwr6jMvEXfaPL0J5b8-3O46izufnWe_Up9oouCIEXF_REX5iQWwXB-R2TqQY';
@@ -383,6 +407,7 @@ async function pushState(){
   const row=document.getElementById('pushRow'),b=document.getElementById('pushBtn'),sel=document.getElementById('pushMin');
   if(!row)return;
   row.hidden=!sess;
+  const hint=document.getElementById('pushHint');if(hint)hint.hidden=!!sess;
   if(!sess)return;
   if(!pushSupported()){b.textContent='Zum Home-Bildschirm hinzufügen für Benachrichtigungen';b.disabled=true;sel.parentNode.hidden=true;return;}
   sel.parentNode.hidden=false;b.disabled=false;
