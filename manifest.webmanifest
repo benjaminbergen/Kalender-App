@@ -1,7 +1,7 @@
 {
-  "name": "Kalender",
-  "short_name": "Kalender",
-  "description": "Minimalistischer Kalender",
+  "name": "Home",
+  "short_name": "Home",
+  "description": "Persönliche Startseite mit Kalender, Notizen, Trading und Wetter",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
