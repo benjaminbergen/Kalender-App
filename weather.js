@@ -4,16 +4,16 @@
   let loc={name:'Bad Bergzabern',lat:49.1003,lon:8.0033},data=null,open=false,busy=false;
   try{const l=JSON.parse(localStorage.getItem(LKEY)||'null');if(l&&l.lat)loc=l;}catch(e){}
   try{data=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
-  const hello=document.querySelector('#homeView .hiBox');
+  const hello=document.getElementById('homeView');
   if(!hello)return;
   const css=document.createElement('style');
   css.textContent=`
-.hiBox{position:relative}
-#wx{position:absolute;left:0;top:0;text-align:left;z-index:3}
-#wxBtn{display:block;text-align:left;padding:4px 6px;border-radius:10px;line-height:1.15}
+#wx{position:absolute;right:0;top:calc(10px + env(safe-area-inset-top,0px));text-align:right;z-index:7}
+.homeSearch{right:88px !important}
+#wxBtn{display:block;text-align:right;padding:2px 4px;border-radius:10px;line-height:1.15}
 #wxT{font-size:20px;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
 #wxH{font-size:11px;color:var(--muted);white-space:nowrap;margin-top:1px}
-#wxPop{position:absolute;left:0;top:50px;width:min(320px,calc(100vw - 32px));background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.14);text-align:left}
+#wxPop{position:absolute;right:0;top:48px;width:min(320px,calc(100vw - 32px));background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.14);text-align:left}
 #wxPop[hidden]{display:none}
 .wxD{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:15px}
 .wxD .a{width:52px}.wxD .i{width:26px;text-align:center;font-size:18px}.wxD .p{flex:1;font-size:12px;color:var(--muted)}.wxD .m{white-space:nowrap}
