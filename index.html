@@ -91,9 +91,10 @@ body.searching .fab{display:none}
 .sync[hidden]{display:none}
 .sync select{background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font-size:12px}
 .sync label{display:flex;align-items:center;gap:6px}
-.hello{flex:1;display:flex;align-items:center;justify-content:center;padding:70px 0 24px;text-align:center}
+.hello{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+.hello .hiBox{pointer-events:auto}
 .hiBox{position:relative;width:100%}
-.homeSide{padding-bottom:28px}
+.homeSide{margin-top:auto;padding-bottom:28px;position:relative;z-index:1}
 @media (min-width:1000px){.homeSide{position:fixed;left:32px;top:96px;width:280px;padding:0}}
 #homeView[hidden]{display:none}
 .drApp{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:12px 4px;font-size:17px;border-radius:10px}
@@ -255,7 +256,7 @@ function load(){
 let items=load();
 function save(){try{localStorage.setItem('kalender27v2',JSON.stringify(items))}catch(err){}}
 // ---- Synchronisierung (Supabase) ----
-const APP_VER='23';
+const APP_VER='24';
 const SB_URL='https://njykmsktjbqljefqcmzw.supabase.co';
 const SB_KEY='sb_publishable_syfAV9ijZAAIAScPRQX-Yg_wJ07fnZC';
 let sess=null;
@@ -729,7 +730,6 @@ if(sess){syncNow();pushState();}else showAuth();
 <script src="weather.js"></script>
 <script src="noten.js"></script>
 <script src="tasks.js"></script>
-<script src="clock.js"></script>
 <script src="search.js"></script>
 </body>
 </html>
