@@ -91,15 +91,36 @@ body.searching .fab{display:none}
 .sync[hidden]{display:none}
 .sync select{background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font-size:12px}
 .sync label{display:flex;align-items:center;gap:6px}
+.hello{padding:36px 0 4px}
+.hi{font-size:15px;color:var(--muted)}
+.hiName{font-size:36px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.hiDate{font-size:13px;color:var(--muted);margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:28px 0 26px}
+.tile{aspect-ratio:1.15;border:1px solid var(--line);border-radius:20px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:16px;font-size:16px;font-weight:500;text-align:left}
+.tile svg{width:30px;height:30px;fill:none;stroke:var(--fg);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.todayH{font-size:12px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px}
+#foot{padding-bottom:90px}
+#homeBtn{border:1px solid var(--line);border-radius:8px;font-size:14px;flex:none}
 </style>
 </head>
 <body>
+<div id="homeView" hidden>
+  <div class="hello">
+    <div class="hi" id="hiTxt"></div>
+    <div class="hiName" id="hiName"></div>
+    <div class="hiDate" id="hiDate"></div>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <h2 class="todayH">Heute</h2>
+  <div id="homeToday"></div>
+</div>
+<div id="calView" hidden>
 <header class="nav">
   <button id="prev" aria-label="Vorheriger Monat">‹</button>
   <h1 id="title"></h1>
   <button id="next" aria-label="Nächster Monat">›</button>
 </header>
-<div class="bar"><button id="todayBtn">Heute</button><input id="q" type="search" placeholder="Suchen" autocomplete="off"></div>
+<div class="bar"><button id="homeBtn" aria-label="Startseite">⌂ Start</button><button id="todayBtn">Heute</button><input id="q" type="search" placeholder="Suchen" autocomplete="off"></div>
 <div id="res"></div>
 <div class="chips" id="chips"></div>
 <div class="grid" id="wd"></div>
@@ -107,13 +128,15 @@ body.searching .fab{display:none}
 <section class="panel">
   <h2 id="selTitle"></h2>
   <div id="list"></div>
+</section>
+</div>
+<div id="foot">
   <div class="sync"><span id="syncTxt"></span><button id="syncBtn"></button></div>
   <div class="sync" id="pushRow" hidden>
     <button id="pushBtn" style="text-align:left"></button>
     <label>Erinnerung <select id="pushMin"><option value="30">30 Min.</option><option value="60">1 Std.</option><option value="120">2 Std.</option><option value="300" selected>5 Std.</option><option value="720">12 Std.</option><option value="1440">1 Tag</option></select> vorher</label>
   </div>
-
-</section>
+</div>
 <div class="sheet" id="auth" hidden>
   <div class="card">
     <h3>Anmelden</h3>
@@ -201,7 +224,7 @@ function load(){
 let items=load();
 function save(){try{localStorage.setItem('kalender27v2',JSON.stringify(items))}catch(err){}}
 // ---- Synchronisierung (Supabase) ----
-const APP_VER='5';
+const APP_VER='6';
 const SB_URL='https://njykmsktjbqljefqcmzw.supabase.co';
 const SB_KEY='sb_publishable_syfAV9ijZAAIAScPRQX-Yg_wJ07fnZC';
 let sess=null;
@@ -252,6 +275,15 @@ function numD(x){return parseInt(String(x).replace(/-/g,''),10)}
 function toRow(it){return {id:it.id,title:it.t,start_date:inp(it.s),end_date:inp(it.e),time_start:it.time||null,time_end:it.timeEnd||null,location:it.loc||null,rep:it.rep||null,cat:it.cat||null,updated_at:new Date().toISOString()};}
 function fromRow(r){return {id:r.id,t:r.title,s:numD(r.start_date),e:numD(r.end_date),time:r.time_start||'',timeEnd:r.time_end||'',loc:r.location||'',rep:r.rep||'',cat:r.cat||''};}
 function sameItem(a,b){return a.t===b.t&&a.s===b.s&&a.e===b.e&&(a.time||'')===(b.time||'');}
+let userName='';
+try{userName=localStorage.getItem('kalender_name')||''}catch(err){}
+async function loadName(){
+  if(!sess)return;
+  try{
+    const r=await rest('GET','?select=name',null,null,'profiles');
+    if(r&&r[0]&&r[0].name&&r[0].name!==userName){userName=r[0].name;try{localStorage.setItem('kalender_name',userName)}catch(err){}renderHome();}
+  }catch(err){}
+}
 let syncing=false;
 async function syncNow(){
   if(!sess||syncing)return;
@@ -271,7 +303,7 @@ async function syncNow(){
       try{localStorage.setItem(flag,'1')}catch(err){}
     }
     if(document.getElementById('sheet').hidden){items=rem;save();render();}
-    setStatus('Synchronisiert');
+    setStatus('Synchronisiert');loadName();
   }catch(err){
     if(err.message!=='nologin')setStatus('Offline, letzter Stand');
   }
@@ -301,6 +333,47 @@ function authErr(err){
   if(/signups? not allowed|closed|Registrierung/i.test(m))return 'Neue Konten sind gesperrt.';
   return m;
 }
+
+
+// ---- Startseite ----
+const MODULES=[
+  {id:'kalender',name:'Kalender',svg:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>'}
+];
+function renderHome(){
+  const h=new Date().getHours();
+  const g=h<5?'Gute Nacht':h<11?'Guten Morgen':h<17?'Guten Tag':h<22?'Guten Abend':'Gute Nacht';
+  $('hiTxt').textContent=g+(userName?',':'');
+  $('hiName').textContent=userName;
+  $('hiName').hidden=!userName;
+  $('hiDate').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const tiles=$('tiles');tiles.innerHTML='';
+  MODULES.forEach(m=>{
+    const b=mk('button','tile');
+    b.innerHTML=m.svg;
+    b.appendChild(mk('span','',m.name));
+    b.onclick=()=>{location.hash='#'+m.id;};
+    tiles.appendChild(b);
+  });
+  const box=$('homeToday');box.innerHTML='';
+  const l=dayList(new Date());
+  if(!l.length){box.appendChild(mk('div','empty','Heute keine Termine'));return;}
+  l.slice(0,6).forEach(x=>{
+    const row=mk('div','ev'+(x.h?' hol':''));
+    const left=mk('div');
+    left.appendChild(mk('div','t',x.t));
+    const sub=[x.tr||x.time,x.loc].filter(Boolean).join(' · ');
+    if(sub)left.appendChild(mk('div','sub',sub));
+    row.appendChild(left);
+    box.appendChild(row);
+  });
+}
+function route(){
+  const cal=location.hash==='#kalender';
+  $('homeView').hidden=cal;$('calView').hidden=!cal;$('addBtn').hidden=!cal;
+  if(cal)render();else renderHome();
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
 
 // ---- Benachrichtigungen ----
 const VAPID_PUB='BMY57rBLdgzVHX6WwBNsNxia0gGPwr6jMvEXfaPL0J5b8-3O46izufnWe_Up9oouCIEXF_REX5iQWwXB-R2TqQY';
@@ -440,6 +513,7 @@ function render(){
     }
   }
   renderPanel();
+  if(!$('homeView').hidden)renderHome();
 }
 
 function renderPanel(){
@@ -506,6 +580,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('sheet').hidde
 $('prev').onclick=()=>step(-1);
 $('next').onclick=()=>step(1);
 $('todayBtn').onclick=()=>{goToday();render();};
+$('homeBtn').onclick=()=>{location.hash='';};
 $('clearUntil').onclick=()=>{$('until').value='';};
 $('clearTm').onclick=()=>{$('tm').value='';};
 $('cancel').onclick=()=>stopEdit();
@@ -571,7 +646,7 @@ document.getElementById('authLater').onclick=()=>{document.getElementById('auth'
 document.getElementById('syncBtn').onclick=async()=>{
   if(sess){
     if(pushSupported())await disablePush(true);
-    sess=null;saveSess();items=[];save();render();setStatus('');pushState();
+    sess=null;saveSess();items=[];userName='';try{localStorage.removeItem('kalender_name')}catch(err){}save();render();setStatus('');pushState();
   }else showAuth();
 };
 document.getElementById('pushBtn').onclick=()=>{
@@ -586,6 +661,7 @@ setInterval(()=>{if(document.visibilityState==='visible')syncNow();},90000);
 goToday();
 render();
 setStatus('');
+route();
 if(sess){syncNow();pushState();}else showAuth();
 </script>
 </body>
