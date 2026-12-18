@@ -37,6 +37,8 @@
 .bbBar button{width:34px;height:34px;border-radius:50%;border:2px solid rgba(127,127,127,.5);font-size:16px;line-height:1}
 .bbBar button.y{background:#ffd250}.bbBar button.g{background:#7bd88f}.bbBar button.b{background:#6ab7ff}.bbBar button.p{background:#ff8fb1}
 .bbBar button.x{background:transparent}
+.bbChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.bbChips button{border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px}
 .bbFoot{font-size:12px;color:var(--muted);margin-top:16px;line-height:1.5}
 `;
   document.head.appendChild(css);
@@ -74,6 +76,53 @@
     if(!r.ok)throw new Error('http '+r.status);
     return r.json();
   }
+  // Themen: von Hand zusammengestellte Stellen [Buch, Kapitel, von Vers, bis Vers] (Buchnummern wie in BOOKS, 1-66).
+  const TOPICS=[
+    {n:'Dreiengelsbotschaft',k:['drei engel','engelsbotschaft','drei engelsbotschaft','3 engel','offenbarung 14'],r:[[66,14,6,12],[66,18,1,5]]},
+    {n:'Engel',k:['engel'],r:[[19,91,11,12],[58,1,13,14],[42,2,8,14],[40,18,10,10],[66,14,6,7]]},
+    {n:'Dreieinigkeit',k:['dreifaltigkeit','gottheit','drei einigkeit','vater sohn heiliger geist'],r:[[40,28,19,19],[47,13,13,13],[40,3,16,17],[43,14,16,17],[49,4,4,6],[60,1,2,2]]},
+    {n:'Schöpfung',k:['schoepfung','anfang','erschaffen'],r:[[1,1,1,5],[1,2,1,3],[19,33,6,9],[43,1,1,3]]},
+    {n:'Sabbat',k:['ruhetag','feiertag'],r:[[1,2,2,3],[2,20,8,11],[41,2,27,28],[58,4,9,10]]},
+    {n:'Zehn Gebote',k:['gebote','10 gebote'],r:[[2,20,1,17]]},
+    {n:'Wiederkunft Jesu',k:['zweites kommen','wiederkunft','jesus kommt','kommen christi'],r:[[44,1,9,11],[52,4,16,17],[43,14,1,3],[66,1,7,7],[56,2,13,13],[40,24,30,31]]},
+    {n:'Auferstehung',k:['auferstehen','tod'],r:[[46,15,20,22],[43,11,25,26],[40,28,5,6],[52,4,13,14]]},
+    {n:'Gnade',k:['rechtfertigung','erloesung','erlösung'],r:[[49,2,8,9],[45,3,23,24],[45,5,1,1],[56,2,11,11]]},
+    {n:'Vergebung',k:['verzeihen','sünde','suende','schuld'],r:[[62,1,9,9],[19,103,8,12],[49,4,32,32],[40,6,14,15]]},
+    {n:'Gebet',k:['beten'],r:[[40,6,9,13],[50,4,6,7],[52,5,17,17],[59,5,16,16]]},
+    {n:'Liebe',k:['naechstenliebe','nächstenliebe'],r:[[46,13,1,13],[43,3,16,16],[62,4,7,8],[62,4,16,16],[45,8,38,39]]},
+    {n:'Hoffnung',k:['zuversicht'],r:[[45,15,13,13],[24,29,11,11],[58,6,19,19],[45,8,24,25]]},
+    {n:'Glaube',k:['glauben','vertrauen'],r:[[58,11,1,1],[45,10,17,17],[49,2,8,8],[59,2,17,17]]},
+    {n:'Frieden',k:['ruhe'],r:[[43,14,27,27],[50,4,7,7],[43,16,33,33]]},
+    {n:'Trost',k:['angst','sorgen','furcht'],r:[[19,23,1,6],[23,41,10,10],[40,11,28,30],[19,46,2,3]]},
+    {n:'Taufe',k:['taufen'],r:[[40,28,19,19],[45,6,3,4],[41,16,16,16],[44,2,38,38]]},
+    {n:'Heiliger Geist',k:['geist'],r:[[43,14,26,26],[44,2,1,4],[48,5,22,23]]}
+  ];
+  const norm=t=>t.toLowerCase().replace(/[^a-zäöüß0-9]/g,'');
+  function topicHits(q){
+    const n=norm(q);if(n.length<3)return [];
+    return TOPICS.filter(t=>[t.n,...t.k].some(x=>{const m=norm(x);return m.includes(n)||(n.length>=5&&n.includes(m)&&m.length>=5);}));
+  }
+  async function openTopic(t){
+    mode='topic';$('bbTitle').textContent=t.n;stat('Lade …');bar(false);
+    const box=$('bbBody');box.innerHTML='';
+    try{
+      if(!sess){stat('Zum Lesen bitte anmelden (Menü).');return;}
+      const or=t.r.map(x=>'and(book.eq.'+x[0]+',chapter.eq.'+x[1]+',verse.gte.'+x[2]+',verse.lte.'+x[3]+')').join(',');
+      const rows=await db('select=book,chapter,verse,text&or=('+or+')&order=book.asc,chapter.asc,verse.asc');
+      stat('');
+      t.r.forEach(x=>{
+        const vs=rows.filter(y=>y.book===x[0]&&y.chapter===x[1]&&y.verse>=x[2]&&y.verse<=x[3]);
+        if(!vs.length)return;
+        const card=document.createElement('button');card.className='bbHitRow';
+        card.appendChild(mk('div','r',BOOKS[x[0]-1][0]+' '+x[1]+','+(x[2]===x[3]?x[2]:x[2]+'–'+x[3])));
+        const tx=mk('div','t');
+        vs.forEach(v=>{const sp=document.createElement('span');sp.innerHTML='<sup style="font-size:11px;color:var(--muted);margin-right:3px">'+v.verse+'</sup>';sp.appendChild(document.createTextNode(v.text+' '));tx.appendChild(sp);});
+        card.appendChild(tx);card.onclick=()=>openChapter(x[0],x[1],x[2]);box.appendChild(card);
+      });
+      if(!box.children.length)box.appendChild(mk('div','empty','Keine Stellen gefunden.'));
+      window.scrollTo(0,0);
+    }catch(e){stat('Text gerade nicht erreichbar.');}
+  }
   const san=w=>w.replace(/[*%_\\,()]/g,'');
   function words(q){return q.split(/\s+/).map(san).filter(w=>w.length>=2).slice(0,4);}
   function hilite(el,text,ws){
@@ -84,23 +133,26 @@
     const ws=words(q);
     out.innerHTML='';
     if(!ws.length){return;}
-    if(!sess){out.appendChild(mk('div','empty','Zum Suchen bitte anmelden (Menü).'));return;}
-    out.appendChild(mk('div','empty','Suche …'));
+    const top=mk('div'),res=mk('div');out.appendChild(top);out.appendChild(res);
+    const th=topicHits(q);
+    if(th.length){top.appendChild(mk('div','bbH','Themen'));const ch=mk('div','bbChips');th.forEach(t=>{const c=mk('button',null,t.n);c.onclick=()=>openTopic(t);ch.appendChild(c);});top.appendChild(ch);}
+    if(!sess){res.appendChild(mk('div','empty','Zum Suchen bitte anmelden (Menü).'));return;}
+    res.appendChild(mk('div','empty','Suche …'));
     try{
       const f=ws.map(w=>'text=ilike.'+encodeURIComponent('*'+w+'*')).join('&');
       const rows=await db('select=book,chapter,verse,text&'+f+'&order=book.asc,chapter.asc,verse.asc&limit=60');
       if(q!==lastQ)return;
-      out.innerHTML='';
-      if(!rows.length){out.appendChild(mk('div','empty','Nichts gefunden.'));return;}
-      out.appendChild(mk('div','bbH',rows.length>=60?'Erste 60 Treffer':rows.length+(rows.length===1?' Treffer':' Treffer')));
+      res.innerHTML='';
+      if(!rows.length){res.appendChild(mk('div','empty',th.length?'Keine Verse mit diesen Wörtern. Nimm das Thema oben.':'Nichts gefunden.'));return;}
+      res.appendChild(mk('div','bbH',rows.length>=60?'Erste 60 Treffer':rows.length+(rows.length===1?' Treffer':' Treffer')));
       rows.forEach(x=>{
         const b=document.createElement('button');b.className='bbHitRow';
         b.appendChild(mk('div','r',BOOKS[x.book-1][0]+' '+x.chapter+','+x.verse));
         const t=mk('div','t');hilite(t,x.text,ws);b.appendChild(t);
         b.onclick=()=>openChapter(x.book,x.chapter,x.verse);
-        out.appendChild(b);
+        res.appendChild(b);
       });
-    }catch(e){if(q===lastQ){out.innerHTML='';out.appendChild(mk('div','empty','Suche gerade nicht erreichbar.'));}}
+    }catch(e){if(q===lastQ){res.innerHTML='';res.appendChild(mk('div','empty','Suche gerade nicht erreichbar.'));}}
   }
   function renderBooks(){
     mode='books';$('bbTitle').textContent='Bibel';stat('');
@@ -122,6 +174,10 @@
     loadMarks(my);
     const dayBox=mk('div','bbDay');dayBox.hidden=true;rest.appendChild(dayBox);
     loadDay(dayBox);
+    rest.appendChild(mk('div','bbH','Themen'));
+    const chips=mk('div','bbChips');
+    TOPICS.forEach(t=>{const c=mk('button',null,t.n);c.onclick=()=>openTopic(t);chips.appendChild(c);});
+    rest.appendChild(chips);
     rest.appendChild(mk('div','bbH','Altes Testament'));
     BOOKS.forEach((bk,i)=>{
       if(i===39)rest.appendChild(mk('div','bbH','Neues Testament'));
@@ -231,7 +287,8 @@
   $('bbHome').onclick=()=>{location.hash='';};
   $('bbBack').onclick=()=>{
     bar(false);
-    if(mode==='text')renderChapters(bi);
+    if(mode==='topic')renderBooks();
+    else if(mode==='text')renderChapters(bi);
     else if(mode==='chapters')renderBooks();
     else location.hash='';
   };
