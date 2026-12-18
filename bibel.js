@@ -3,6 +3,8 @@
   const POS='kalender_bibel_pos';
   // [Name, Kapitelzahl]; Index+1 ist die Buchnummer, die die Funktion erwartet.
   const BOOKS=[['1. Mose',50],['2. Mose',40],['3. Mose',27],['4. Mose',36],['5. Mose',34],['Josua',24],['Richter',21],['Rut',4],['1. Samuel',31],['2. Samuel',24],['1. Könige',22],['2. Könige',25],['1. Chronik',29],['2. Chronik',36],['Esra',10],['Nehemia',13],['Ester',10],['Hiob',42],['Psalm',150],['Sprüche',31],['Prediger',12],['Hoheslied',8],['Jesaja',66],['Jeremia',52],['Klagelieder',5],['Hesekiel',48],['Daniel',12],['Hosea',14],['Joel',3],['Amos',9],['Obadja',1],['Jona',4],['Micha',7],['Nahum',3],['Habakuk',3],['Zefanja',3],['Haggai',2],['Sacharja',14],['Maleachi',3],['Matthäus',28],['Markus',16],['Lukas',24],['Johannes',21],['Apostelgeschichte',28],['Römer',16],['1. Korinther',16],['2. Korinther',13],['Galater',6],['Epheser',6],['Philipper',4],['Kolosser',4],['1. Thessalonicher',5],['2. Thessalonicher',3],['1. Timotheus',6],['2. Timotheus',4],['Titus',3],['Philemon',1],['Hebräer',13],['Jakobus',5],['1. Petrus',5],['2. Petrus',3],['1. Johannes',5],['2. Johannes',1],['3. Johannes',1],['Judas',1],['Offenbarung',22]];
+  const COL={y:'rgba(255,210,80,.38)',g:'rgba(123,216,143,.38)',b:'rgba(106,183,255,.38)',p:'rgba(255,143,177,.38)'};
+  let marks={},selV=0;
   let mode='books',bi=0,ch=1,verses=[],nums=[],hl=0,lastQ='';
   const pos=()=>{try{return JSON.parse(localStorage.getItem(POS)||'null')}catch(e){return null}};
 
@@ -27,6 +29,14 @@
 .bbHitRow .r{font-size:12px;color:var(--muted);margin-bottom:3px}
 .bbHitRow .t{font-size:15px;line-height:1.45}
 .bbHitRow mark{background:rgba(255,210,80,.35);color:inherit;border-radius:3px}
+.bbVs span.bbV{cursor:pointer;border-radius:4px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.bbVs span.sel{outline:2px solid var(--fg);outline-offset:1px}
+.bbMy{margin-top:14px}
+.bbBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;gap:12px;align-items:center;padding:10px 16px;border-radius:999px;background:var(--bg);border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.bbBar[hidden]{display:none}
+.bbBar button{width:34px;height:34px;border-radius:50%;border:2px solid rgba(127,127,127,.5);font-size:16px;line-height:1}
+.bbBar button.y{background:#ffd250}.bbBar button.g{background:#7bd88f}.bbBar button.b{background:#6ab7ff}.bbBar button.p{background:#ff8fb1}
+.bbBar button.x{background:transparent}
 .bbFoot{font-size:12px;color:var(--muted);margin-top:16px;line-height:1.5}
 `;
   document.head.appendChild(css);
@@ -36,6 +46,7 @@
 <header class="nav"><button id="bbBack" aria-label="Zurück" style="width:44px;font-size:22px">‹</button><h1 id="bbTitle">Bibel</h1><span style="width:44px"></span></header>
 <div class="bar"><button id="bbHome" aria-label="Startseite" style="border:1px solid var(--line);border-radius:8px;font-size:14px;flex:none">⌂ Start</button><span id="bbStat" style="font-size:12px;color:var(--muted);align-self:center"></span></div>
 <div id="bbBody"></div>
+<div class="bbBar" id="bbBar" hidden><button class="y" data-c="y" aria-label="Gelb"></button><button class="g" data-c="g" aria-label="Grün"></button><button class="b" data-c="b" aria-label="Blau"></button><button class="p" data-c="p" aria-label="Rosa"></button><button class="x" data-c="" aria-label="Markierung entfernen">✕</button></div>
 <div class="bbFoot">Lutherbibel 1912 (gemeinfrei).</div>`;
   document.body.insertBefore(v,document.getElementById('scrim'));
 
@@ -49,6 +60,17 @@
   async function db(q){
     const tok=await freshToken();
     const r=await fetch(SB_URL+'/rest/v1/bible_verses?'+q,{headers:{'apikey':SB_KEY,'Authorization':'Bearer '+tok}});
+    if(!r.ok)throw new Error('http '+r.status);
+    return r.json();
+  }
+  async function dbw(method,q,body){
+    const tok=await freshToken();
+    const r=await fetch(SB_URL+'/rest/v1/'+q,{method,headers:{'apikey':SB_KEY,'Authorization':'Bearer '+tok,'Content-Type':'application/json','Prefer':'return=minimal'},body:body?JSON.stringify(body):undefined});
+    if(!r.ok)throw new Error('http '+r.status);
+  }
+  async function dbm(q){
+    const tok=await freshToken();
+    const r=await fetch(SB_URL+'/rest/v1/'+q,{headers:{'apikey':SB_KEY,'Authorization':'Bearer '+tok}});
     if(!r.ok)throw new Error('http '+r.status);
     return r.json();
   }
@@ -96,6 +118,8 @@
       const btn=mk('button','bbCont','Weiterlesen: '+BOOKS[p.b-1][0]+' '+p.c);
       btn.onclick=()=>openChapter(p.b,p.c);rest.appendChild(btn);
     }
+    const my=mk('div','bbMy');my.hidden=true;rest.appendChild(my);
+    loadMarks(my);
     const dayBox=mk('div','bbDay');dayBox.hidden=true;rest.appendChild(dayBox);
     loadDay(dayBox);
     rest.appendChild(mk('div','bbH','Altes Testament'));
@@ -107,6 +131,26 @@
       btn.onclick=()=>renderChapters(i+1);
       rest.appendChild(btn);
     });
+  }
+  async function loadMarks(box){
+    if(!sess)return;
+    try{
+      const ms=await dbm('bible_marks?select=book,chapter,verse,color&order=created_at.desc&limit=30');
+      if(!ms.length)return;
+      const or=ms.map(m=>'and(book.eq.'+m.book+',chapter.eq.'+m.chapter+',verse.eq.'+m.verse+')').join(',');
+      const tx=await dbm('bible_verses?select=book,chapter,verse,text&or=('+or+')');
+      const key=x=>x.book+'_'+x.chapter+'_'+x.verse;
+      const map={};tx.forEach(x=>{map[key(x)]=x.text;});
+      box.innerHTML='';box.appendChild(mk('div','bbH','Meine Markierungen'));
+      ms.forEach(m=>{
+        if(!map[key(m)])return;
+        const b=document.createElement('button');b.className='bbHitRow';
+        b.appendChild(mk('div','r',BOOKS[m.book-1][0]+' '+m.chapter+','+m.verse));
+        const t=mk('div','t',map[key(m)]);t.style.background=COL[m.color];t.style.borderRadius='6px';t.style.padding='4px 6px';
+        b.appendChild(t);b.onclick=()=>openChapter(m.book,m.chapter,m.verse);box.appendChild(b);
+      });
+      box.hidden=!box.querySelector('.bbHitRow');
+    }catch(e){}
   }
   async function loadDay(box){
     try{
@@ -129,6 +173,25 @@
     }
     box.appendChild(g);
   }
+  function bar(on){$('bbBar').hidden=!on;if(!on){selV=0;document.querySelectorAll('.bbV.sel').forEach(e=>e.classList.remove('sel'));}}
+  function pick(n,el){
+    if(selV===n){bar(false);return;}
+    bar(false);selV=n;el.classList.add('sel');$('bbBar').hidden=false;
+  }
+  $('bbBar').onclick=async e=>{
+    const btn=e.target.closest('button');if(!btn||!selV)return;
+    const n=selV,col=btn.dataset.c,b=bi,c=ch;
+    const el=document.querySelector('.bbV[data-v="'+n+'"]');
+    const old=marks[n];
+    try{
+      await dbw('DELETE','bible_marks?book=eq.'+b+'&chapter=eq.'+c+'&verse=eq.'+n);
+      if(col){await dbw('POST','bible_marks',{book:b,chapter:c,verse:n,color:col});marks[n]=col;if(el)el.style.background=COL[col];}
+      else{delete marks[n];if(el)el.style.background='';}
+      bar(false);
+    }catch(err){
+      if(old)marks[n]=old;stat('Markierung konnte nicht gespeichert werden.');setTimeout(()=>stat(''),2500);
+    }
+  };
   async function openChapter(b,c,vh){
     mode='text';bi=b;ch=c;hl=vh||0;
     $('bbTitle').textContent=BOOKS[b-1][0]+' '+c;stat('Lade …');
@@ -137,13 +200,17 @@
       if(!sess){stat('Zum Lesen bitte anmelden (Menü).');return;}
       const rows=await db('select=verse,text&book=eq.'+b+'&chapter=eq.'+c+'&order=verse.asc');
       verses=rows.map(x=>x.text);nums=rows.map(x=>x.verse);
+      marks={};selV=0;bar(false);
+      try{(await dbm('bible_marks?select=verse,color&book=eq.'+b+'&chapter=eq.'+c)).forEach(m=>{marks[m.verse]=m.color;});}catch(e){}
       if(!verses.length)throw new Error('leer');
       try{localStorage.setItem(POS,JSON.stringify({b,c}));}catch(e){}
       stat('');
       const t=mk('div','bbVs');
       verses.forEach((vt,i)=>{
-        const s=document.createElement('span');
-        if(hl===nums[i]){s.id='bbHit';s.style.background='rgba(255,210,80,.25)';s.style.borderRadius='4px';}
+        const s=document.createElement('span');s.className='bbV';s.dataset.v=nums[i];
+        if(hl===nums[i])s.id='bbHit';
+        if(marks[nums[i]])s.style.background=COL[marks[nums[i]]];
+        s.onclick=()=>pick(nums[i],s);
         s.innerHTML='<sup>'+nums[i]+'</sup>';
         s.appendChild(document.createTextNode(String(vt).replace(/^\s*\d+\s*/,'')+' '));
         t.appendChild(s);
@@ -163,11 +230,13 @@
 
   $('bbHome').onclick=()=>{location.hash='';};
   $('bbBack').onclick=()=>{
+    bar(false);
     if(mode==='text')renderChapters(bi);
     else if(mode==='chapters')renderBooks();
     else location.hash='';
   };
-  window.addEventListener('kalender-logout',()=>{if(!v.hidden&&mode==='text')renderBooks();});
+  window.addEventListener('kalender-logout',()=>{bar(false);if(!v.hidden&&mode==='text')renderBooks();});
+  window.addEventListener('hashchange',()=>bar(false));
 
   MODULES.push({
     id:'bibel',name:'Bibel',view:'bibelView',
