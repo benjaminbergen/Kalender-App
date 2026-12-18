@@ -185,18 +185,4 @@
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')poll();});
   window.addEventListener('hashchange',()=>{if(!location.hash)poll();});
   handleRedirect().then(start);
-  // ---- Farbverlauf der Cover-Farbe über die ganze Startseite ----
-  const glow=document.createElement('div');glow.id='spGlow';
-  glow.style.cssText='position:fixed;inset:-40px;z-index:0;pointer-events:none;background-size:cover;background-position:center;filter:blur(70px) saturate(1.5);opacity:0;transition:opacity .8s ease;';
-  document.body.appendChild(glow);
-  const glowCss=document.createElement('style');glowCss.textContent='#homeView{z-index:1}';document.head.appendChild(glowCss);
-  let glowUrl='';
-  function glowUpdate(){
-    const on=!!(cur&&cur.playing&&cur.img&&!location.hash);
-    const url=on?cur.img.url:'';
-    if(url!==glowUrl){glowUrl=url;glow.style.backgroundImage=url?'url("'+url+'")':'none';}
-    glow.style.opacity=on?'.45':'0';
-  }
-  setInterval(glowUpdate,1000);
-  window.addEventListener('hashchange',glowUpdate);
 })();
