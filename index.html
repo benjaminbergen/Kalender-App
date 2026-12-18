@@ -98,6 +98,12 @@ body.searching .fab{display:none}
 .homeSide{margin-top:auto;padding-bottom:28px;position:relative;z-index:1}
 @media (min-width:1000px){.homeSide{position:fixed;left:32px;top:96px;width:280px;padding:0}}
 #homeView[hidden]{display:none}
+#homeView>*:not(.hello){transition:opacity .5s ease}
+body.calm #homeView>*:not(.hello){opacity:0;pointer-events:none}
+#calmHint{position:fixed;left:0;right:0;bottom:calc(34px + env(safe-area-inset-bottom,0px));text-align:center;font-size:13px;letter-spacing:.08em;color:rgba(255,255,255,.6);z-index:2;pointer-events:none;opacity:0;transition:opacity .5s ease}
+body.calm:has(#homeView:not([hidden])) #calmHint{opacity:1;animation:calmPulse 2.6s ease-in-out infinite}
+@keyframes calmPulse{0%,100%{opacity:.25}50%{opacity:.8}}
+
 .drApp{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:12px 4px;font-size:17px;border-radius:10px}
 .drApp svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--fg);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .drSet{font-size:18px;font-weight:500;margin:30px 0 -6px;padding-top:18px;border-top:1px solid var(--line)}
@@ -132,8 +138,9 @@ body:has(#homeView:not([hidden])) #homeBg{display:block}
 #homeBtn{border:1px solid var(--line);border-radius:8px;font-size:14px;flex:none}
 </style>
 </head>
-<body>
+<body class="calm">
 <div id="homeBg" aria-hidden="true"><video src="bg-live.mp4" poster="bg-live.jpg" autoplay muted loop playsinline disablepictureinpicture></video></div>
+<div id="calmHint">Tippen zum Öffnen</div>
 <div id="homeView" hidden>
   <button id="menuBtn" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <div class="hello"><div class="hiBox">
@@ -265,7 +272,7 @@ function load(){
 let items=load();
 function save(){try{localStorage.setItem('kalender27v2',JSON.stringify(items))}catch(err){}}
 // ---- Synchronisierung (Supabase) ----
-const APP_VER='48';
+const APP_VER='49';
 const SB_URL='https://njykmsktjbqljefqcmzw.supabase.co';
 const SB_KEY='sb_publishable_syfAV9ijZAAIAScPRQX-Yg_wJ07fnZC';
 let sess=null;
@@ -745,5 +752,14 @@ if(sess){syncNow();pushState();}else showAuth();
 <script src="news.js"></script>
 <script src="bibel.js"></script>
 <script>(function(){const v=document.querySelector('#homeBg video');if(!v)return;const go=()=>{if(document.visibilityState==='visible'){const p=v.play();if(p&&p.catch)p.catch(()=>{});}};document.addEventListener('visibilitychange',go);window.addEventListener('hashchange',go);go();})();</script>
+<script>(function(){
+const b=document.body;let t=0;
+function wake(e){if(!b.classList.contains('calm'))return;if(e&&e.type==='click'){e.preventDefault();e.stopPropagation();}b.classList.remove('calm');}
+document.addEventListener('click',wake,true);
+document.addEventListener('keydown',e=>{if(b.classList.contains('calm')){e.preventDefault();wake();}},true);
+window.addEventListener('hashchange',()=>{if(location.hash&&location.hash!=='#')b.classList.remove('calm');});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')t=Date.now();else if(t&&Date.now()-t>90000&&!location.hash.replace('#',''))b.classList.add('calm');});
+if(location.hash.replace('#',''))b.classList.remove('calm');
+})();</script>
 </body>
 </html>
