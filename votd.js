@@ -5,7 +5,7 @@
   const KEY='kalender_votd';
   const css=document.createElement('style');
   css.textContent=`
-.votd{margin-top:18px;border:1px solid var(--line);border-radius:14px;padding:14px}
+.votd{margin-bottom:18px;border:1px solid var(--line);border-radius:14px;padding:14px}
 .votd .vH{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .votd .vR{font-size:12px;color:var(--muted);margin-top:8px}
 .votd .vT{font-size:15px;line-height:1.5;margin-top:6px}
@@ -13,7 +13,7 @@
   document.head.appendChild(css);
   const box=document.createElement('div');box.className='votd';box.hidden=true;
   box.innerHTML='<div class="vH">Vers des Tages</div><div class="vT" id="votdT"></div><div class="vR" id="votdR"></div>';
-  right.appendChild(box);
+  right.insertBefore(box,right.firstChild);
 
   const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
   function show(ref,text){
