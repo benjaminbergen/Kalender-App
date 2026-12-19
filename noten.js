@@ -13,7 +13,7 @@
 #gradesView{padding-bottom:40px}
 .gHj{display:flex;gap:6px;margin:6px 0 4px}
 .gHj button{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 0;font-size:14px}
-.gHj button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.gHj button.on{background:var(--accent);color:var(--on);border-color:var(--accent)}
 .gTop{text-align:center;padding:18px 0 10px}
 .gBig{width:104px;height:104px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;color:#fff;font-size:34px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.18)}
 .gBig.none{background:var(--line);color:var(--muted);box-shadow:none}
@@ -44,7 +44,7 @@
 #gName{border:none;background:transparent;color:var(--fg);font:inherit;font-size:26px;font-weight:600;padding:8px 0;outline:none;width:100%}
 .gKind{display:flex;gap:8px;margin:14px 0 10px}
 .gKind button{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px 0;font-size:14px}
-.gKind button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.gKind button.on{background:var(--accent);color:var(--on);border-color:var(--accent)}
 .gPts{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
 .gPts button{height:44px;border-radius:10px;color:#fff;font-weight:600;font-size:16px}
 .gHint{font-size:12px;color:var(--muted);margin:8px 0 4px}

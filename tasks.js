@@ -18,18 +18,18 @@
 .aAdd button{border:1px solid var(--line);border-radius:8px;padding:0 14px;font-size:15px}
 .aDue{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
 .aDue button{border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;color:var(--muted)}
-.aDue button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.aDue button.on{background:var(--accent);color:var(--on);border-color:var(--accent)}
 .aDue input{font:inherit;font-size:13px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:4px 6px}
 .aSec{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:18px 0 4px}
-.aRow{border-bottom:1px solid var(--line)}
+.aRow{background:var(--surface);border:1px solid var(--line);border-radius:16px;margin-bottom:8px;padding:0 12px}
 .aMain{display:flex;align-items:center;gap:12px;padding:12px 0}
 .aChk{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--muted);display:flex;align-items:center;justify-content:center;font-size:15px;color:transparent;padding:0}
-.aRow.done .aChk{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.aRow.done .aChk{background:var(--accent);border-color:var(--accent);color:var(--on)}
 .aTx{flex:1;min-width:0;text-align:left}
 .aT{font-size:16px}
 .aRow.done .aT{text-decoration:line-through;color:var(--muted)}
 .aD{font-size:12px;color:var(--muted);margin-top:2px}
-.aD.over{color:#d6322c}.aD.today{color:#3b82f6}
+.aD.over{color:#d6322c}.aD.today{color:var(--accent)}
 .aEd{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 12px 38px;align-items:center}
 .aEd input[type=text]{flex:1;min-width:140px}
 .aEd input[type=date]{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px}

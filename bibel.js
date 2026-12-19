@@ -19,7 +19,7 @@
 .bbDay{border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
 .bbDay .r{font-size:12px;color:var(--muted);margin-bottom:6px}
 .bbDay .t{font-size:16px;line-height:1.5}
-.bbCont{display:block;width:100%;border-radius:999px;padding:11px;background:var(--accent);color:var(--bg);font-weight:600;font-size:15px;margin:10px 0}
+.bbCont{display:block;width:100%;border-radius:999px;padding:11px;background:var(--accent);color:var(--on);font-weight:600;font-size:15px;margin:10px 0}
 .bbVs{font-size:17px;line-height:1.7;margin-top:10px}
 .bbVs sup{font-size:11px;color:var(--muted);margin-right:3px}
 .bbNav{display:flex;gap:8px;margin-top:18px}

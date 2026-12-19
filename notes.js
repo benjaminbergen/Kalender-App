@@ -30,7 +30,7 @@
 #nDraw[hidden]{display:none}
 .dTools{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;align-items:center;-webkit-overflow-scrolling:touch}
 .dTools button{flex:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;white-space:nowrap}
-.dTools button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.dTools button.on{background:var(--accent);color:var(--on);border-color:var(--accent)}
 .dTools .dot{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid var(--line)}
 .dTools .dot.on{border-color:var(--fg);outline:2px solid var(--bg);outline-offset:-5px}
 #nCvWrap{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden}
