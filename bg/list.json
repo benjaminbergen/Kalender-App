@@ -1,1 +1,5 @@
-[{"id":"wasserfall","name":"Wasserfall","type":"video","src":"bg-live.mp4","poster":"bg-live.jpg"}]
+[
+{"id":"wasserfall","name":"Wasserfall","type":"video","src":"bg-live.mp4","poster":"bg-live.jpg"},
+{"id":"wasserfall2","name":"Wasserfälle im Nebel","type":"video","src":"bg/wasserfall2.mp4","poster":"bg/wasserfall2.jpg"},
+{"id":"bruecke","name":"Brücke am Wasserfall","type":"video","src":"bg/bruecke.mp4","poster":"bg/bruecke.jpg"}
+]
