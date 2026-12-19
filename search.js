@@ -5,10 +5,10 @@
   const css=document.createElement('style');
   css.textContent=`
 .homeSearch{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:58px;right:0;z-index:6}
-.srBar{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:0 14px;height:42px;background:var(--bg)}
-.srBar svg{width:19px;height:19px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.9;stroke-linecap:round}
+.srBar{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:0 14px;height:42px;background:rgba(255,255,255,.13);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-color:rgba(255,255,255,.25)}
+.srBar svg{width:19px;height:19px;flex:none;fill:none;stroke:rgba(255,255,255,.75);stroke-width:1.9;stroke-linecap:round}
 .srBar input{flex:1;min-width:0;border:none;background:transparent;color:var(--fg);font:inherit;font-size:16px;outline:none;padding:0}
-#srRes{margin-top:8px;max-height:min(62vh,520px);overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:6px 14px 10px;box-shadow:0 10px 34px rgba(0,0,0,.16)}
+#srRes{margin-top:8px;max-height:min(62vh,520px);overflow-y:auto;background:rgba(18,14,10,.72);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:6px 14px 10px;box-shadow:0 10px 34px rgba(0,0,0,.16)}
 #srRes[hidden]{display:none}
 .srH{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:12px 0 2px}
 .srI{display:block;width:100%;text-align:left;padding:9px 0;border-bottom:1px solid var(--line);border-radius:0}

@@ -323,7 +323,7 @@ function load(){
 let items=load();
 function save(){try{localStorage.setItem('kalender27v2',JSON.stringify(items))}catch(err){}}
 // ---- Synchronisierung (Supabase) ----
-const APP_VER='54';
+const APP_VER='55';
 const SB_URL='https://njykmsktjbqljefqcmzw.supabase.co';
 const SB_KEY='sb_publishable_syfAV9ijZAAIAScPRQX-Yg_wJ07fnZC';
 let sess=null;
@@ -803,6 +803,7 @@ if(sess){syncNow();pushState();}else showAuth();
 <script src="news.js"></script>
 <script src="bibel.js"></script>
 <script src="voice.js"></script>
+<script src="layout.js"></script>
 <script>(function(){const v=document.querySelector('#homeBg video');if(!v)return;const go=()=>{if(document.visibilityState==='visible'){const p=v.play();if(p&&p.catch)p.catch(()=>{});}};document.addEventListener('visibilitychange',go);window.addEventListener('hashchange',go);go();})();</script>
 <script>(function(){
 const b=document.body;let t=0;
