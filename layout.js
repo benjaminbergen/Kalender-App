@@ -3,14 +3,23 @@
   const hv=document.getElementById('homeView');if(!hv)return;
   const side=hv.querySelector('.homeSide'),right=hv.querySelector('.homeRight');
   if(!side)return;
-  const KEY='kalender_home_order';
+  const KEY='kalender_home_cols';
   const css=document.createElement('style');
   css.textContent=`
-body:has(#homeView:not([hidden])){max-width:880px}
-#homeView .hello{position:relative!important;inset:auto!important;flex:none!important;min-height:0!important;padding:84px 0 26px!important}
+#homeView .hello{flex:none!important}
 #homeView .homeSide{display:none!important}
+@media (max-width:999px){.gcol{display:contents}}
+.gcol{display:flex;flex-direction:column;gap:14px}
 #homeGrid{display:grid;grid-template-columns:1fr;gap:14px;align-items:start;padding:0 0 130px;position:relative;z-index:1}
-@media (min-width:720px){#homeGrid{grid-template-columns:1fr 1fr}}
+@media (max-width:999px){#homeView .hello{min-height:34vh!important;padding-top:84px!important;padding-bottom:10px!important}}
+@media (min-width:1000px){
+body:has(#homeView:not([hidden])){max-width:none}
+#homeView .hello{position:absolute!important;inset:0!important;display:flex;align-items:center;justify-content:center;padding:0!important;pointer-events:none}
+#homeGrid{grid-template-columns:300px 1fr 300px;grid-auto-flow:dense;padding:84px 16px 40px}
+#homeGrid .gcol.l{grid-column:1}
+#homeGrid .gcol.r{grid-column:3}
+.gcol{min-height:140px}
+}
 .wg{position:relative;background:rgba(255,255,255,.11);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border:1px solid rgba(255,255,255,.2);border-radius:24px;padding:16px 18px;-webkit-touch-callout:none;box-shadow:0 10px 30px rgba(0,0,0,.18)}
 .wg.plain{background:none;border:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0}
 .wg .todayH{margin-top:0!important}
@@ -46,10 +55,18 @@ body.editHome #micBtn{display:none}
   if(wx)W.wx=mkW('wx',[wx]);
   if(votd)W.votd=mkW('votd',[votd]);
   if(right)W.spotify=mkW('spotify',[right],true);
-  let order=['today','next','wx','votd','spotify'];
-  try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(o)){order=o.filter(k=>W[k]).concat(Object.keys(W).filter(k=>!o.includes(k)));}}catch(e){}
-  const apply=ord=>ord.forEach(k=>W[k]&&grid.appendChild(W[k]));
-  apply(order);
+  const DEF={l:['today','next','wx'],r:['votd','spotify']};
+  const colL=document.createElement('div');colL.className='gcol l';
+  const colR=document.createElement('div');colR.className='gcol r';
+  grid.appendChild(colL);grid.appendChild(colR);
+  const apply=o=>{
+    const seen=new Set();
+    const put=(col,ids)=>ids.forEach(k=>{if(W[k]&&!seen.has(k)){seen.add(k);col.appendChild(W[k]);}});
+    put(colL,o.l||[]);put(colR,o.r||[]);
+    Object.keys(W).forEach(k=>{if(!seen.has(k))(DEF.l.includes(k)?colL:colR).appendChild(W[k]);});
+  };
+  let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
+  apply(saved&&Array.isArray(saved.l)?saved:DEF);
   const hello=hv.querySelector('.hello');
   hello.insertAdjacentElement('afterend',grid);
 
@@ -57,10 +74,11 @@ body.editHome #micBtn{display:none}
   const bar=document.createElement('div');bar.id='editBar';
   bar.innerHTML='<button class="reset">Zurücksetzen</button><button class="ok">Fertig</button>';
   document.body.appendChild(bar);
-  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...grid.children].map(c=>c.dataset.id)));}catch(e){}};
+  const ids=c=>[...c.children].map(x=>x.dataset.id);
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({l:ids(colL),r:ids(colR)}));}catch(e){}};
   const edit=on=>{document.body.classList.toggle('editHome',on);if(!on){save();}};
   bar.querySelector('.ok').onclick=()=>edit(false);
-  bar.querySelector('.reset').onclick=()=>{apply(['today','next','wx','votd','spotify']);save();};
+  bar.querySelector('.reset').onclick=()=>{apply(DEF);save();};
   // Klicks im Bearbeiten-Modus auf Boxen abfangen
   document.addEventListener('click',e=>{if(document.body.classList.contains('editHome')&&e.target.closest&&e.target.closest('.wg')){e.preventDefault();e.stopPropagation();}},true);
   window.addEventListener('hashchange',()=>{if(location.hash.replace('#',''))edit(false);});
@@ -99,10 +117,10 @@ body.editHome #micBtn{display:none}
     const el=document.elementFromPoint(e.clientX,e.clientY);
     w.style.pointerEvents='';
     const t=el&&el.closest&&el.closest('.wg');
-    if(t&&t!==w&&t.parentNode===grid){
-      const kids=[...grid.children];
-      if(kids.indexOf(w)<kids.indexOf(t))t.after(w);else t.before(w);
-    }
+    if(t&&t!==w&&t.parentNode.classList.contains('gcol')){
+      if(t.parentNode===w.parentNode){const kids=[...t.parentNode.children];if(kids.indexOf(w)<kids.indexOf(t))t.after(w);else t.before(w);}
+      else{const r=t.getBoundingClientRect();if(e.clientY<r.top+r.height/2)t.before(w);else t.after(w);}
+    }else if(!t){const c=el&&el.closest&&el.closest('.gcol');if(c&&c!==w.parentNode&&getComputedStyle(c).display!=='contents')c.appendChild(w);}
     place();
   }
   function endDrag(){const w=drag.w;w.classList.remove('drag');w.style.transform='';drag=null;save();}
