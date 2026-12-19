@@ -136,6 +136,29 @@ body:has(#homeView:not([hidden])) #homeBg{display:block}
 #drawer .sync button{font-size:14px;color:var(--fg);padding:6px 0;text-align:left}
 #drawer .sync span{color:var(--muted);font-size:13px}
 #homeBtn{border:1px solid var(--line);border-radius:8px;font-size:14px;flex:none}
+
+@media (prefers-reduced-motion:no-preference){
+body>div[id$="View"]:not([hidden]){animation:vIn .32s ease both}
+@keyframes vIn{from{opacity:0}to{opacity:1}}
+#homeView:not([hidden]) .hi,#homeView:not([hidden]) .hiName,#homeView:not([hidden]) .hiDate{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+#homeView:not([hidden]) .hiName{animation-delay:.12s}
+#homeView:not([hidden]) .hiDate{animation-delay:.26s}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+#homeView>*:not(.hello){transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+body.calm #homeView>*:not(.hello){transform:translateY(18px)}
+#homeView>.homeSide{transition-delay:.05s}
+#homeView>.homeRight{transition-delay:.18s}
+#homeView>*:nth-child(n+5){transition-delay:.3s}
+button{transition:transform .14s ease,opacity .2s ease,background-color .2s ease}
+button:active:not(:disabled){transform:scale(.95)}
+.tile:active,.ev:active{transform:scale(.97)}
+.ev,.bbHitRow,.srB,.nwItem,.tk{animation:rise .38s cubic-bezier(.2,.7,.2,1) both}
+#drawer{transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+#scrim{animation:vIn .25s ease both}
+#drawer.open .drApp{animation:rise .4s cubic-bezier(.2,.7,.2,1) both}
+#drawer.open .drApp:nth-child(2){animation-delay:.04s}#drawer.open .drApp:nth-child(3){animation-delay:.08s}#drawer.open .drApp:nth-child(4){animation-delay:.12s}#drawer.open .drApp:nth-child(5){animation-delay:.16s}#drawer.open .drApp:nth-child(n+6){animation-delay:.2s}
+#micOut:not([hidden]){animation:rise .3s ease both}
+}
 </style>
 </head>
 <body class="calm">
@@ -272,7 +295,7 @@ function load(){
 let items=load();
 function save(){try{localStorage.setItem('kalender27v2',JSON.stringify(items))}catch(err){}}
 // ---- Synchronisierung (Supabase) ----
-const APP_VER='51';
+const APP_VER='52';
 const SB_URL='https://njykmsktjbqljefqcmzw.supabase.co';
 const SB_KEY='sb_publishable_syfAV9ijZAAIAScPRQX-Yg_wJ07fnZC';
 let sess=null;
